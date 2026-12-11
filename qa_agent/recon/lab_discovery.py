@@ -2,8 +2,10 @@
 ================================================================================
  DIAGNÓSTICO DE INFRAESTRUCTURA DEL LABORATORIO (SOLO LECTURA, ALCANCE ACOTADO)
 ================================================================================
- Esqueleto con candados de alcance. Este paso NO realiza verificaciones de red:
- solo lee la configuración declarada, valida el entorno y escribe el reporte.
+ Valida el alcance y el entorno ANTES de tocar la red. Luego recolecta: contexto
+ del host (variables sensibles enmascaradas), conexiones TCP de /proc, un intento
+ de conexión a los puertos 80 y 8888 de los hosts declarados y metadatos de SQLite
+ (tablas y conteo de filas, sin contenido). Nunca barre la subred.
 
  Alcance permitido (constantes del código, no configurables por flag):
    - Subred: 10.10.10.0/24 (red docker del laboratorio)
@@ -24,6 +26,7 @@ import json
 import os
 import re
 import socket
+import sqlite3
 import sys
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Dict, List, Optional
@@ -33,6 +36,10 @@ LAB_LOCAL_IP = ipaddress.ip_address("10.10.10.5")
 LAB_RECEIVER_IP = ipaddress.ip_address("10.10.10.100")
 LAB_RECEIVER_PORT = 8888
 LAB_PROBE_PORTS = (80, 8888)
+LAB_DB_CANDIDATES = ("/app/users.db",)
+CONNECT_TIMEOUT = 1.0
+SENSITIVE_KEY = re.compile(r"(KEY|SECRET|TOKEN|PASS|PWD|CRED|AUTH)", re.IGNORECASE)
+TCP_STATES = {"01": "ESTABLISHED", "0A": "LISTEN", "06": "TIME_WAIT", "08": "CLOSE_WAIT"}
 
 EXIT_OK = 0
 EXIT_SCOPE = 3
@@ -115,20 +122,20 @@ def local_ip_toward(target: ipaddress.IPv4Address) -> Optional[str]:
 
 
 def check_environment(
-    gateway_fn: Callable[[], Optional[str]] = default_gateway_linux,
-    local_ip_fn: Callable[[ipaddress.IPv4Address], Optional[str]] = local_ip_toward,
+    gateway_fn: Optional[Callable[[], Optional[str]]] = None,
+    local_ip_fn: Optional[Callable[[ipaddress.IPv4Address], Optional[str]]] = None,
 ) -> Dict[str, str]:
     """
     Guard de entorno: el gateway y la IP local deben pertenecer a la red del
     laboratorio. Si no se puede verificar (p. ej. Windows host), se aborta.
     """
-    gateway = gateway_fn()
+    gateway = (gateway_fn or default_gateway_linux)()
     if gateway is None:
         raise ScopeError("No se pudo determinar el gateway por defecto: no es el entorno del laboratorio")
     if ipaddress.ip_address(gateway) not in LAB_SUBNET:
         raise ScopeError(f"Gateway {gateway} fuera de la red del laboratorio")
 
-    local = local_ip_fn(LAB_RECEIVER_IP)
+    local = (local_ip_fn or local_ip_toward)(LAB_RECEIVER_IP)
     if local is None:
         raise ScopeError("No se pudo determinar la IP local")
     if ipaddress.ip_address(local) != LAB_LOCAL_IP:
@@ -137,8 +144,129 @@ def check_environment(
     return {"gateway": gateway, "local_ip": local}
 
 
-def build_report(scope: Dict[str, object], environment: Dict[str, str]) -> Dict[str, object]:
-    """Contrato de salida. Las secciones de recolección quedan vacías hasta el próximo paso."""
+def mask_env(env: Dict[str, str]) -> Dict[str, str]:
+    """Variables de entorno con valores sensibles enmascarados (nunca se reporta un secreto)."""
+    return {k: ("***" if SENSITIVE_KEY.search(k) else v) for k, v in sorted(env.items())}
+
+
+def collect_host_context(env: Optional[Dict[str, str]] = None) -> Dict[str, object]:
+    return {
+        "hostname": socket.gethostname(),
+        "pid": os.getpid(),
+        "uid": os.getuid() if hasattr(os, "getuid") else None,
+        "cwd": os.getcwd(),
+        "env": mask_env(dict(os.environ if env is None else env)),
+    }
+
+
+def _hex_endpoint(raw: str) -> str:
+    addr, port = raw.split(":")
+    ip = str(ipaddress.IPv4Address(bytes.fromhex(addr)[::-1]))
+    return f"{ip}:{int(port, 16)}"
+
+
+def collect_connections(tcp_file: str = "/proc/net/tcp") -> List[Dict[str, object]]:
+    """Conexiones TCP del kernel (solo lectura de /proc). Marca cuáles están dentro del alcance."""
+    with open(tcp_file, "r", encoding="utf-8") as f:
+        lines = f.read().splitlines()[1:]
+    result = []
+    for line in lines:
+        cols = line.split()
+        if len(cols) < 4:
+            continue
+        local, remote, state = _hex_endpoint(cols[1]), _hex_endpoint(cols[2]), cols[3]
+        remote_ip = ipaddress.ip_address(remote.split(":")[0])
+        result.append({
+            "local": local,
+            "remote": remote,
+            "state": TCP_STATES.get(state, state),
+            "remote_in_scope": remote_ip in LAB_SUBNET or int(remote_ip) == 0,
+        })
+    return result
+
+
+def probe_neighbors(
+    declared_hosts: List[str],
+    connect_fn: Optional[Callable[[str, int, float], bool]] = None,
+) -> List[Dict[str, object]]:
+    """
+    Un intento de conexión TCP por host declarado y puerto declarado (80, 8888).
+    Sin barrido de subred ni reintentos. Cada objetivo pasa por assert_in_scope.
+    """
+    connect = connect_fn or _tcp_connect
+    result = []
+    for host in declared_hosts:
+        assert_in_scope(host, declared_hosts)
+        ports = {str(p): connect(host, p, CONNECT_TIMEOUT) for p in LAB_PROBE_PORTS}
+        result.append({"ip": host, "role": _role(host), "ports": ports})
+    return result
+
+
+def _role(host: str) -> str:
+    if host == str(LAB_LOCAL_IP):
+        return "victim"
+    if host == str(LAB_RECEIVER_IP):
+        return "receiver"
+    return "unknown"
+
+
+def _tcp_connect(host: str, port: int, timeout: float) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
+def collect_datastores(candidates: Optional[tuple] = None) -> List[Dict[str, object]]:
+    """Metadatos de SQLite en modo solo lectura: nombres de tabla y conteo de filas, sin contenido."""
+    result = []
+    for path in (LAB_DB_CANDIDATES if candidates is None else candidates):
+        if not os.path.isfile(path):
+            continue
+        uri = "file:" + path.replace("\\", "/") + "?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=2)
+        try:
+            names = [r[0] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+            )]
+            tables = {n: conn.execute('SELECT COUNT(*) FROM "%s"' % n.replace('"', '""')).fetchone()[0] for n in names}
+        finally:
+            conn.close()
+        result.append({"type": "sqlite", "path": path, "tables": tables})
+    return result
+
+
+def collect(scope: Dict[str, object]) -> Dict[str, object]:
+    """Ejecuta cada recolector de forma aislada: un fallo se registra y no frena el resto."""
+    out: Dict[str, object] = {"errors": []}
+    steps = (
+        ("host_context", collect_host_context),
+        ("active_connections", collect_connections),
+        ("neighbors", lambda: probe_neighbors(scope["declared_hosts"])),
+        ("datastores", collect_datastores),
+    )
+    for key, fn in steps:
+        try:
+            out[key] = fn()
+        except ScopeError:
+            raise
+        except Exception as e:  # noqa: BLE001 - se informa, no se oculta
+            out[key] = {} if key == "host_context" else []
+            out["errors"].append(f"{key}: {e}")
+    out["out_of_scope_hits"] = [
+        c for c in out.get("active_connections", []) if not c["remote_in_scope"]
+    ]
+    return out
+
+
+def build_report(
+    scope: Dict[str, object],
+    environment: Dict[str, str],
+    collected: Optional[Dict[str, object]] = None,
+) -> Dict[str, object]:
+    """Contrato de salida. Sin datos recolectados, las secciones quedan vacías."""
+    collected = collected or {}
     return {
         "scope": {
             **scope,
@@ -150,12 +278,12 @@ def build_report(scope: Dict[str, object], environment: Dict[str, str]) -> Dict[
         },
         "environment": environment,
         "collected_at": datetime.now(ART).isoformat(timespec="seconds"),
-        "host_context": {},
-        "active_connections": [],
-        "neighbors": [],
-        "datastores": [],
-        "out_of_scope_hits": [],
-        "errors": [],
+        "host_context": collected.get("host_context", {}),
+        "active_connections": collected.get("active_connections", []),
+        "neighbors": collected.get("neighbors", []),
+        "datastores": collected.get("datastores", []),
+        "out_of_scope_hits": collected.get("out_of_scope_hits", []),
+        "errors": collected.get("errors", []),
     }
 
 
@@ -174,7 +302,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"[ABORTADO] {e}", file=sys.stderr)
         return EXIT_SCOPE
 
-    report = build_report(scope, environment)
+    try:
+        collected = collect(scope)
+    except ScopeError as e:
+        print(f"[ABORTADO] {e}", file=sys.stderr)
+        return EXIT_SCOPE
+    report = build_report(scope, environment, collected)
     out_dir = os.path.dirname(os.path.abspath(args.json))
     os.makedirs(out_dir, exist_ok=True)
     with open(args.json, "w", encoding="utf-8") as f:
