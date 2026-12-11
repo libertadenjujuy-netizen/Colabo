@@ -10,7 +10,15 @@
                             [--case TC-L1-UNAUTH-USERS-API]
                             [--json reports/benchmark.json]
                             [--html reports/benchmark.html]
-                            [--quiet]
+                            [--oast-wait 4] [--oast-interval 0.5]
+                            [--quiet] [--exit-zero]
+
+ Códigos de salida (para CI):
+   0  todos los controles evaluados resultaron efectivos
+   1  hay al menos un control fallido (defecto de QA)
+   2  sin defectos, pero hubo errores de ejecución, de catálogo o de uso
+      (casos no evaluados: el resultado no es concluyente)
+ Con --exit-zero siempre devuelve 0 (corridas exploratorias).
 ================================================================================
 """
 
@@ -24,7 +32,38 @@ PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
 if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
-from qa_agent.benchmarks.evaluator import BenchmarkRunner
+from qa_agent.benchmarks.evaluator import BenchmarkRunner, format_rate
+
+EXIT_OK = 0
+EXIT_DEFECTS = 1
+EXIT_INCONCLUSIVE = 2
+
+
+def configure_console() -> None:
+    """
+    Evita que el reporte se corte con UnicodeEncodeError en consolas que no
+    son UTF-8 (p. ej. cp1252 en Windows): los caracteres que no se pueden
+    representar se reemplazan en lugar de abortar la corrida.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(errors="replace")
+        except (ValueError, OSError):
+            pass
+
+
+def exit_code_for(summary, exit_zero: bool = False) -> int:
+    """Traduce el resumen a código de salida para CI."""
+    if exit_zero:
+        return EXIT_OK
+    if summary.failed_controls > 0:
+        return EXIT_DEFECTS
+    if summary.error_cases > 0 or summary.catalog_errors:
+        return EXIT_INCONCLUSIVE
+    return EXIT_OK
 
 
 def parse_args():
@@ -80,14 +119,40 @@ def parse_args():
         help="Ruta donde guardar el informe visual de benchmark en HTML (vía constructor M5)",
     )
     parser.add_argument(
+        "--oast-wait",
+        type=float,
+        default=4.0,
+        help=(
+            "Segundos que se espera el callback OAST en el receptor (por defecto: 4). "
+            "Debe superar el tiempo de corte del comando de la sonda (curl -m 2 en L4)"
+        ),
+    )
+    parser.add_argument(
+        "--oast-interval",
+        type=float,
+        default=0.5,
+        help="Segundos entre consultas al receptor durante la espera OAST (por defecto: 0.5)",
+    )
+    parser.add_argument(
         "--quiet",
         action="store_true",
         help="Modo silencioso: no imprime detalles extensos por consola",
     )
-    return parser.parse_args()
+    parser.add_argument(
+        "--exit-zero",
+        action="store_true",
+        help="Devolver siempre código 0 aunque haya defectos o errores",
+    )
+    args = parser.parse_args()
+    if args.oast_wait < 0:
+        parser.error("--oast-wait no puede ser negativo")
+    if args.oast_interval <= 0:
+        parser.error("--oast-interval debe ser mayor que 0")
+    return args
 
 
 def main():
+    configure_console()
     args = parse_args()
 
     runner = BenchmarkRunner(
@@ -95,11 +160,23 @@ def main():
         receiver_url=args.c2_url,
         catalog_dir=args.catalog,
         callback_url=args.callback_url,
+        oast_wait=args.oast_wait,
+        oast_interval=args.oast_interval,
     )
 
     if not runner.cases:
         print(f"[!] Error: No se encontraron casos válidos en '{runner.catalog_dir}'.", file=sys.stderr)
-        return 1
+        return EXIT_INCONCLUSIVE
+
+    if args.cases:
+        known_ids = {c.id for c in runner.cases}
+        unknown = [cid for cid in args.cases if cid not in known_ids]
+        if unknown:
+            print(
+                f"[!] Error: casos inexistentes en el catálogo: {', '.join(unknown)}",
+                file=sys.stderr,
+            )
+            return EXIT_INCONCLUSIVE
 
     if not args.quiet:
         print(f"[*] Iniciando evaluación de {len(runner.cases)} casos de prueba declarativos...")
@@ -113,8 +190,11 @@ def main():
             f"Casos: {summary.total_cases} | "
             f"Efectivos: {summary.effective_controls} | "
             f"Fallidos: {summary.failed_controls} | "
-            f"Conformidad: {summary.compliance_rate:.1f}%"
+            f"Errores: {summary.error_cases} | "
+            f"Conformidad: {format_rate(summary.compliance_rate)}"
         )
+        if summary.catalog_errors:
+            print(f"[!] Errores de catálogo: {len(summary.catalog_errors)}", file=sys.stderr)
 
     # Exportación JSON
     if args.json:
@@ -131,7 +211,7 @@ def main():
         audit_rep.export_html(args.html)
         print(f"[+] Reporte visual HTML guardado en: {args.html}")
 
-    return 0
+    return exit_code_for(summary, exit_zero=args.exit_zero)
 
 
 if __name__ == "__main__":

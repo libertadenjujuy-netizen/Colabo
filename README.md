@@ -104,9 +104,14 @@ python3 qa_agent/run_benchmark.py --level 1 2
 # Exportar reporte consolidado a JSON y reporte visual en HTML
 python3 qa_agent/run_benchmark.py --json reports/benchmark.json --html reports/benchmark.html
 
-# Ejecutar la suite completa de pruebas unitarias y de integración (49 tests)
-python3 -m unittest discover -s qa_agent/tests -p "test_*.py"
+# L4 dentro de docker-compose: el receptor visto desde la víctima y la espera del callback
+python3 qa_agent/run_benchmark.py --level 4 --callback-url http://10.10.10.100:8888 --oast-wait 4
+
+# Ejecutar las pruebas del agente (las de integración se omiten si los servicios no responden)
+python3 -m unittest qa_agent.tests.test_benchmark qa_agent.tests.test_core qa_agent.tests.test_environment qa_agent.tests.test_orchestrator qa_agent.tests.test_parsers
 ```
+
+Códigos de salida de `run_benchmark.py` (para CI): `0` todos los controles efectivos, `1` hay al menos un control fallido, `2` sin defectos pero con errores de ejecución, de catálogo o de uso (resultado no concluyente). Con `--exit-zero` devuelve siempre `0`. La conformidad se informa como `N/A` cuando ningún caso pudo evaluarse.
 
 ---
 

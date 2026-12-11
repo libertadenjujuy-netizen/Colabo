@@ -18,6 +18,29 @@ STATUS_CONTROL_FALLIDO = "CONTROL_FALLIDO"
 STATUS_ERROR = "ERROR_EJECUCION"
 STATUS_OMITIDO = "OMITIDO"
 
+_TRUE_STRINGS = {"true", "1", "yes", "si", "sí"}
+_FALSE_STRINGS = {"false", "0", "no", ""}
+
+
+def parse_bool(value: Any, field_name: str) -> bool:
+    """
+    Interpreta un booleano del catálogo JSON de forma estricta.
+    bool("false") es True en Python: por eso un "false" escrito como texto
+    activaba el canario. Acepta bool, 0/1 y textos conocidos; cualquier otro
+    valor es un error de catálogo en lugar de adivinar.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        norm = value.strip().lower()
+        if norm in _TRUE_STRINGS:
+            return True
+        if norm in _FALSE_STRINGS:
+            return False
+    raise ValueError(f"Campo '{field_name}' no es booleano válido: {value!r}")
+
 
 @dataclass
 class ProbeDef:
@@ -46,7 +69,7 @@ class ProbeDef:
             headers=d.get("headers"),
             cookies=d.get("cookies"),
             upload_file=d.get("upload_file"),
-            requires_canary=bool(d.get("requires_canary", False)),
+            requires_canary=parse_bool(d.get("requires_canary", False), "requires_canary"),
             canary_format=str(d.get("canary_format", "audit_{id}")),
         )
 
@@ -70,7 +93,9 @@ class QAPassCriteria:
             forbidden_content_patterns=list(d.get("forbidden_content_patterns", [])),
             required_content_patterns=list(d.get("required_content_patterns", [])),
             forbidden_json_fields=list(d.get("forbidden_json_fields", [])),
-            disallow_receiver_canary=bool(d.get("disallow_receiver_canary", False)),
+            disallow_receiver_canary=parse_bool(
+                d.get("disallow_receiver_canary", False), "disallow_receiver_canary"
+            ),
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -229,9 +254,13 @@ class BenchmarkSummary:
     effective_controls: int
     failed_controls: int
     error_cases: int
-    compliance_rate: float                      # Porcentaje 0..100
+    # Porcentaje 0..100; None cuando ningún caso fue evaluable (todo error o
+    # nada seleccionado): un 0% se leería como "todos los controles fallaron".
+    compliance_rate: Optional[float]
     by_level: Dict[int, Dict[str, Any]]         # Desglose por L1-L5
     results: List[TestCaseResult] = field(default_factory=list)
+    # Archivos del catálogo que no se pudieron cargar ("archivo: motivo")
+    catalog_errors: List[str] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -239,8 +268,9 @@ class BenchmarkSummary:
             "effective_controls": self.effective_controls,
             "failed_controls": self.failed_controls,
             "error_cases": self.error_cases,
-            "compliance_rate": round(self.compliance_rate, 2),
+            "compliance_rate": None if self.compliance_rate is None else round(self.compliance_rate, 2),
             "by_level": self.by_level,
+            "catalog_errors": list(self.catalog_errors),
             "results": [r.to_dict() for r in self.results],
         }
 

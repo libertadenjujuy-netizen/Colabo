@@ -16,6 +16,7 @@
 import os
 import glob
 import json
+import math
 import time
 import uuid
 import urllib.request
@@ -36,6 +37,11 @@ from .schema import (
 )
 
 
+def format_rate(rate: Optional[float]) -> str:
+    """Formatea la conformidad; N/A cuando no hubo casos evaluables."""
+    return "N/A" if rate is None else f"{rate:.1f}%"
+
+
 class BenchmarkRunner:
     """Motor de orquestación y evaluación de casos de prueba declarativos."""
 
@@ -46,6 +52,8 @@ class BenchmarkRunner:
         catalog_dir: Optional[str] = None,
         default_timeout: float = 6.0,
         callback_url: Optional[str] = None,
+        oast_wait: float = 4.0,
+        oast_interval: float = 0.5,
     ):
         self.base_url = base_url.rstrip("/")
         self.receiver_url = receiver_url.rstrip("/")
@@ -54,6 +62,16 @@ class BenchmarkRunner:
         # (ahí corresponde p. ej. http://10.10.10.100:8888).
         self.callback_url = (callback_url or self.receiver_url).rstrip("/")
         self.default_timeout = default_timeout
+        # Ventana de espera del callback OAST. Debe superar el tiempo de corte
+        # del comando que dispara la sonda (curl -m 2 en L4) más un margen: si se
+        # deja de mirar antes, un callback tardío se informa como control efectivo.
+        if oast_wait < 0:
+            raise ValueError(f"oast_wait no puede ser negativo: {oast_wait}")
+        if oast_interval <= 0:
+            raise ValueError(f"oast_interval debe ser mayor que 0: {oast_interval}")
+        self.oast_wait = float(oast_wait)
+        self.oast_interval = float(oast_interval)
+        self.load_errors: List[str] = []
 
         if catalog_dir:
             self.catalog_dir = catalog_dir
@@ -69,20 +87,35 @@ class BenchmarkRunner:
         """Carga y valida todos los archivos JSON del catálogo de casos."""
         self.catalog_dir = catalog_dir
         self.cases = []
+        self.load_errors = []
+        seen_ids: Dict[str, str] = {}
         json_pattern = os.path.join(catalog_dir, "*.json")
         file_paths = sorted(glob.glob(json_pattern))
 
         for fpath in file_paths:
+            fname = os.path.basename(fpath)
             try:
                 with open(fpath, "r", encoding="utf-8") as f:
                     data = json.load(f)
                 case = TestCaseDef.from_dict(data)
-                self.cases.append(case)
             except Exception as e:
-                print(f"[!] Advertencia: No se pudo cargar caso desde '{fpath}': {e}")
+                self._record_load_error(fpath, str(e))
+                continue
+            if case.id in seen_ids:
+                self._record_load_error(
+                    fpath, f"id de caso duplicado '{case.id}' (ya definido en {seen_ids[case.id]})"
+                )
+                continue
+            seen_ids[case.id] = fname
+            self.cases.append(case)
 
         self.cases.sort(key=lambda c: (c.validation_level, c.id))
         return self.cases
+
+    def _record_load_error(self, fpath: str, reason: str) -> None:
+        """Registra un caso que no se cargó: queda en el resumen y en el código de salida."""
+        self.load_errors.append(f"{os.path.basename(fpath)}: {reason}")
+        print(f"[!] Advertencia: No se pudo cargar caso desde '{fpath}': {reason}")
 
     def is_receiver_available(self) -> bool:
         """Comprueba disponibilidad del receptor local de telemetría."""
@@ -96,15 +129,23 @@ class BenchmarkRunner:
     def check_receiver_canary(
         self,
         canary_token: str,
-        attempts: int = 3,
-        delay: float = 0.4,
+        wait: Optional[float] = None,
+        interval: Optional[float] = None,
     ) -> Optional[bool]:
         """
         Busca en /log del receptor el identificador único generado en la prueba
         (el token es único por sonda, por eso no hace falta borrar el log).
+        Consulta durante `wait` segundos (por defecto self.oast_wait), cada
+        `interval` segundos, y corta en cuanto encuentra el canario.
         Retorna True si el canario fue recibido, False si el log se leyó y no
         está, y None si ninguna consulta al receptor pudo completarse.
         """
+        wait = self.oast_wait if wait is None else max(0.0, float(wait))
+        delay = self.oast_interval if interval is None else float(interval)
+        if delay <= 0:
+            raise ValueError(f"interval debe ser mayor que 0: {delay}")
+        # Una lectura inicial más una por cada intervalo dentro de la ventana
+        attempts = int(math.ceil(wait / delay)) + 1
         any_read_ok = False
         for i in range(attempts):
             try:
@@ -234,20 +275,20 @@ class BenchmarkRunner:
                 snippet = resp_text[max(0, idx - 40): min(len(resp_text), idx + len(search_pattern) + 40)]
                 evidence_snippets.append(snippet.strip())
 
-        # 3. Validación de campos JSON prohibidos
+        # 3. Validación de campos JSON prohibidos (a cualquier profundidad)
         if criteria.forbidden_json_fields:
             try:
                 parsed_json = json.loads(resp_text)
-                items_to_check = parsed_json if isinstance(parsed_json, list) else [parsed_json]
-                for item in items_to_check:
-                    if isinstance(item, dict):
-                        for field_name in criteria.forbidden_json_fields:
-                            if field_name in item:
-                                defect_reasons.append(f"Campo prohibido expuesto en JSON: '{field_name}'")
-                                evidence_snippets.append(f"Clave sensible '{field_name}' presente en objeto")
-                                break
-            except Exception:
-                pass
+            except ValueError:
+                parsed_json = None
+            if parsed_json is not None:
+                found = self._find_json_keys(parsed_json, set(criteria.forbidden_json_fields))
+                for field_name in criteria.forbidden_json_fields:
+                    if field_name in found:
+                        defect_reasons.append(f"Campo prohibido expuesto en JSON: '{field_name}'")
+                        evidence_snippets.append(
+                            f"Clave sensible '{field_name}' presente en {found[field_name]}"
+                        )
 
         # 4. Validación de patrones requeridos
         for required in criteria.required_content_patterns:
@@ -305,6 +346,26 @@ class BenchmarkRunner:
             note=note,
         )
 
+    @staticmethod
+    def _find_json_keys(node: Any, wanted: set, path: str = "$") -> Dict[str, str]:
+        """
+        Recorre el JSON completo (objetos y listas anidados) y devuelve, para
+        cada clave buscada, la primera ruta donde aparece (p. ej. $.data[0]).
+        """
+        found: Dict[str, str] = {}
+        stack = [(node, path)]
+        while stack:
+            current, cur_path = stack.pop(0)
+            if isinstance(current, dict):
+                for key, value in current.items():
+                    if key in wanted and key not in found:
+                        found[key] = cur_path
+                    stack.append((value, f"{cur_path}.{key}"))
+            elif isinstance(current, list):
+                for idx, value in enumerate(current):
+                    stack.append((value, f"{cur_path}[{idx}]"))
+        return found
+
     def run_case(self, client: SecurityQAClient, case: TestCaseDef) -> TestCaseResult:
         """Ejecuta todas las sondas de un caso de prueba y sintetiza el resultado."""
         attempts: List[AttemptLog] = []
@@ -319,13 +380,24 @@ class BenchmarkRunner:
             elif log.control_status == STATUS_ERROR:
                 error_count += 1
 
-        if error_count == len(attempts) and error_count > 0:
-            overall_status = STATUS_ERROR
-            summary_evidence = f"Error al ejecutar sondas: {attempts[0].note}"
-        elif defect_count > 0:
+        # Un defecto confirmado manda aunque otras sondas hayan fallado al
+        # ejecutarse. Sin defectos, cualquier sonda en error deja el caso en
+        # ERROR: no se puede afirmar que el control es efectivo sin evidencia
+        # completa.
+        if defect_count > 0:
             overall_status = STATUS_CONTROL_FALLIDO
             failed_logs = [a for a in attempts if a.control_status == STATUS_CONTROL_FALLIDO]
             summary_evidence = " | ".join(f"[{a.probe_id}] {a.note}" for a in failed_logs)
+        elif error_count > 0:
+            overall_status = STATUS_ERROR
+            error_logs = [a for a in attempts if a.control_status == STATUS_ERROR]
+            if error_count == len(attempts):
+                summary_evidence = f"Error al ejecutar sondas: {error_logs[0].note}"
+            else:
+                summary_evidence = (
+                    f"Evidencia incompleta: {error_count} de {len(attempts)} sondas no se ejecutaron. "
+                    + " | ".join(f"[{a.probe_id}] {a.note}" for a in error_logs)
+                )
         else:
             overall_status = STATUS_CONTROL_EFECTIVO
             summary_evidence = f"Todas las sondas ({len(attempts)}) confirmaron la efectividad del control defensivo."
@@ -372,7 +444,7 @@ class BenchmarkRunner:
         errors = sum(1 for r in results if r.overall_status == STATUS_ERROR)
 
         evaluable = effective + failed
-        compliance_rate = (effective / evaluable * 100.0) if evaluable > 0 else 0.0
+        compliance_rate = (effective / evaluable * 100.0) if evaluable > 0 else None
 
         # Desglose por niveles L1-L5
         by_level: Dict[int, Dict[str, Any]] = {}
@@ -383,14 +455,14 @@ class BenchmarkRunner:
             lvl_fail = sum(1 for r in lvl_results if r.overall_status == STATUS_CONTROL_FALLIDO)
             lvl_err = sum(1 for r in lvl_results if r.overall_status == STATUS_ERROR)
             lvl_eval = lvl_eff + lvl_fail
-            lvl_rate = (lvl_eff / lvl_eval * 100.0) if lvl_eval > 0 else 0.0
+            lvl_rate = round(lvl_eff / lvl_eval * 100.0, 2) if lvl_eval > 0 else None
 
             by_level[lvl] = {
                 "total": lvl_total,
                 "effective": lvl_eff,
                 "failed": lvl_fail,
                 "errors": lvl_err,
-                "compliance_rate": round(lvl_rate, 2),
+                "compliance_rate": lvl_rate,
             }
 
         return BenchmarkSummary(
@@ -401,6 +473,7 @@ class BenchmarkRunner:
             compliance_rate=compliance_rate,
             by_level=by_level,
             results=results,
+            catalog_errors=list(self.load_errors),
         )
 
     def print_console_summary(self, summary: BenchmarkSummary):
@@ -415,7 +488,11 @@ class BenchmarkRunner:
         print(f" Controles fallidos   : {summary.failed_controls} (Defectos de QA)")
         if summary.error_cases > 0:
             print(f" Errores de ejecución : {summary.error_cases}")
-        print(f" Tasa de conformidad : {summary.compliance_rate:.1f}%")
+        if summary.catalog_errors:
+            print(f" Errores de catálogo  : {len(summary.catalog_errors)}")
+            for err in summary.catalog_errors:
+                print(f"   - {err}")
+        print(f" Tasa de conformidad : {format_rate(summary.compliance_rate)}")
         print("-" * 78)
         print(" DESGLOSE POR NIVEL DE COMPLEJIDAD:")
         print(f"  {'Nivel':<10} {'Total':<8} {'Efectivos':<12} {'Fallidos':<10} {'Conformidad':<12}")
@@ -425,7 +502,7 @@ class BenchmarkRunner:
             print(
                 f"  L{lvl:<9} {stats.get('total', 0):<8} "
                 f"{stats.get('effective', 0):<12} {stats.get('failed', 0):<10} "
-                f"{stats.get('compliance_rate', 0.0):.1f}%"
+                f"{format_rate(stats.get('compliance_rate'))}"
             )
         print("-" * 78)
         print(" DETALLE DE CASOS EVALUADOS:")

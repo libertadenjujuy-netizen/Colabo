@@ -10,7 +10,10 @@
  - Sustitución recursiva de plantillas ({canary_token}, {callback_url})
  - Evaluación de sondas, agregación por caso y métricas, sin red
  - Consulta OAST al receptor (encontrado / no encontrado / receptor ilegible)
- - CLI run_benchmark.py
+   con ventana de espera configurable
+ - Booleanos estrictos del catálogo, ids duplicados y errores de carga
+ - Conformidad N/A cuando no hay casos evaluables
+ - CLI run_benchmark.py (códigos de salida, casos inexistentes, consola no UTF-8)
  - Integración end-to-end con victim_server y receiver (se omite si no están)
 
  Variables de entorno de integración:
@@ -33,6 +36,7 @@ import tempfile
 import unittest
 import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
+from types import SimpleNamespace
 from unittest import mock
 
 from qa_agent.benchmarks.schema import (
@@ -173,13 +177,30 @@ class TestBenchmarkSchema(_TempDirMixin, unittest.TestCase):
         with self.assertRaises(ValueError):
             ProbeDef.from_dict({"description": "sin id"})
 
-    @unittest.expectedFailure
     def test_probe_def_requires_canary_string_false(self):
-        # DEFECTO CONOCIDO en schema.py: bool("false") es True, así que un JSON con
-        # "requires_canary": "false" activa el canario. Cuando se corrija el esquema,
-        # este test pasará y hay que quitar el expectedFailure.
+        # bool("false") es True: el esquema tiene que interpretar el texto.
         probe = ProbeDef.from_dict({"probe_id": "p", "requires_canary": "false"})
         self.assertFalse(probe.requires_canary)
+
+    def test_probe_def_boolean_variants(self):
+        for raw, expected in [(True, True), (False, False), (1, True), (0, False),
+                              ("true", True), ("True", True), ("si", True), ("1", True),
+                              ("no", False), ("0", False), ("FALSE", False)]:
+            with self.subTest(raw=raw):
+                probe = ProbeDef.from_dict({"probe_id": "p", "requires_canary": raw})
+                self.assertIs(probe.requires_canary, expected)
+
+    def test_invalid_boolean_raises(self):
+        for raw in ["quizas", 2, None, [], {}]:
+            with self.subTest(raw=raw):
+                with self.assertRaises(ValueError):
+                    ProbeDef.from_dict({"probe_id": "p", "requires_canary": raw})
+        with self.assertRaises(ValueError):
+            make_case(criteria={"disallow_receiver_canary": "a veces"})
+
+    def test_criteria_disallow_canary_string_false(self):
+        case = make_case(criteria={"disallow_receiver_canary": "false"})
+        self.assertFalse(case.qa_pass_criteria.disallow_receiver_canary)
 
     def test_test_case_def_validation_success(self):
         case = make_case(
@@ -273,6 +294,13 @@ class TestBenchmarkSchema(_TempDirMixin, unittest.TestCase):
         self.assertEqual([r["case_id"] for r in loaded["results"]], ["C1", "C2"])
         with open(out_path, "r", encoding="utf-8") as f:
             self.assertNotIn("\\u", f.read())  # ensure_ascii=False
+        self.assertEqual(loaded["catalog_errors"], [])
+
+    def test_benchmark_summary_without_evaluable_cases(self):
+        summary = BenchmarkSummary(1, 0, 0, 1, None, {}, [], catalog_errors=["x.json: roto"])
+        data = summary.to_dict()
+        self.assertIsNone(data["compliance_rate"])
+        self.assertEqual(data["catalog_errors"], ["x.json: roto"])
 
 
 # ------------------------------------------------------------------------------
@@ -312,6 +340,29 @@ class TestBenchmarkCatalog(_TempDirMixin, unittest.TestCase):
         self.assertEqual([c.id for c in runner.cases], ["TC-Z", "TC-A", "TC-B"])
         self.assertIn("roto.json", out.getvalue())
         self.assertIn("nivel.json", out.getvalue())
+        self.assertEqual(len(runner.load_errors), 2)
+        self.assertTrue(runner.load_errors[0].startswith("nivel.json: "))
+        self.assertTrue(runner.load_errors[1].startswith("roto.json: "))
+
+    def test_duplicate_case_id_is_load_error(self):
+        folder = self.make_tmpdir()
+        self.write_case(folder, "a.json", make_case(case_id="TC-DUP", level=1).to_dict())
+        self.write_case(folder, "b.json", make_case(case_id="TC-DUP", level=2).to_dict())
+        with redirect_stdout(io.StringIO()):
+            runner = BenchmarkRunner(catalog_dir=folder)
+        self.assertEqual([(c.id, c.validation_level) for c in runner.cases], [("TC-DUP", 1)])
+        self.assertEqual(len(runner.load_errors), 1)
+        self.assertIn("b.json", runner.load_errors[0])
+        self.assertIn("duplicado", runner.load_errors[0])
+
+    def test_reload_clears_previous_errors(self):
+        folder = self.make_tmpdir()
+        self.write_case(folder, "roto.json", "{")
+        with redirect_stdout(io.StringIO()):
+            runner = BenchmarkRunner(catalog_dir=folder)
+        self.assertEqual(len(runner.load_errors), 1)
+        runner.load_catalog(self.make_tmpdir())
+        self.assertEqual(runner.load_errors, [])
 
     def test_missing_catalog_dir_gives_no_cases(self):
         runner = BenchmarkRunner(catalog_dir=os.path.join(self.make_tmpdir(), "no_existe"))
@@ -399,6 +450,27 @@ class TestExecuteProbe(_TempDirMixin, unittest.TestCase):
         log, _ = self.run_probe(case, FakeResponse(200, body))
         self.assertEqual(log.control_status, STATUS_CONTROL_FALLIDO)
         self.assertIn("password", log.note)
+
+    def test_forbidden_json_field_nested(self):
+        case = make_case(criteria={"forbidden_json_fields": ["password", "token"]})
+        body = json.dumps({"data": {"users": [{"id": 1}, {"id": 2, "password": "x"}]}})
+        log, _ = self.run_probe(case, FakeResponse(200, body))
+        self.assertEqual(log.control_status, STATUS_CONTROL_FALLIDO)
+        self.assertIn("'password'", log.note)
+        self.assertNotIn("'token'", log.note)
+        self.assertIn("$.data.users[1]", log.evidence)
+
+    def test_forbidden_json_field_reported_once_per_field(self):
+        case = make_case(criteria={"forbidden_json_fields": ["password"]})
+        body = json.dumps([{"password": "a"}, {"password": "b"}])
+        log, _ = self.run_probe(case, FakeResponse(200, body))
+        self.assertEqual(log.note.count("'password'"), 1)
+
+    def test_forbidden_json_field_absent_is_effective(self):
+        case = make_case(criteria={"forbidden_json_fields": ["password"]})
+        body = json.dumps({"data": [{"id": 1, "name": "password"}]})  # como valor, no como clave
+        log, _ = self.run_probe(case, FakeResponse(200, body))
+        self.assertEqual(log.control_status, STATUS_CONTROL_EFECTIVO)
 
     def test_forbidden_json_field_ignored_when_body_not_json(self):
         case = make_case(criteria={"forbidden_json_fields": ["password"]})
@@ -497,20 +569,61 @@ class TestCheckReceiverCanary(_TempDirMixin, unittest.TestCase):
             self.assertIs(self.runner.check_receiver_canary("audit_x1"), True)
         self.sleep.assert_not_called()
 
-    def test_not_found_after_all_attempts(self):
+    def test_not_found_after_whole_window(self):
         with mock.patch("urllib.request.urlopen", return_value=urlopen_returning(b'{"raw": []}')) as uo:
-            self.assertIs(self.runner.check_receiver_canary("audit_x1", attempts=3), False)
-        self.assertEqual(uo.call_count, 3)
+            self.assertIs(self.runner.check_receiver_canary("audit_x1", wait=1.0, interval=0.5), False)
+        self.assertEqual(uo.call_count, 3)  # t=0, 0.5, 1.0
         self.assertEqual(self.sleep.call_count, 2)  # sin espera después del último intento
+        self.assertEqual(sum(c.args[0] for c in self.sleep.call_args_list), 1.0)
+
+    def test_default_window_outlasts_l4_curl_timeout(self):
+        # La sonda L4 usa "curl -m 2": la espera por defecto tiene que cubrir esos
+        # 2 s con margen, o un callback tardío se informa como control efectivo.
+        with mock.patch("urllib.request.urlopen", return_value=urlopen_returning(b"{}")):
+            self.assertIs(self.runner.check_receiver_canary("audit_x1"), False)
+        waited = sum(c.args[0] for c in self.sleep.call_args_list)
+        self.assertGreaterEqual(waited, 3.0)
+        with open(os.path.join(CATALOG_DIR, "L4_TC01_ping_outbound_network_isolation.json"),
+                  encoding="utf-8") as f:
+            host = json.load(f)["probes"][0]["params"]["host"]
+        curl_timeout = float(re.search(r"-m\s+(\d+(?:\.\d+)?)", host).group(1))
+        self.assertGreater(waited, curl_timeout)
+
+    def test_late_callback_is_detected(self):
+        # El canario aparece recién en la quinta lectura (2 s después del envío)
+        side = [urlopen_returning(b"{}")] * 4 + [urlopen_returning(b"/beacon_audit_x1")]
+        with mock.patch("urllib.request.urlopen", side_effect=side) as uo:
+            self.assertIs(self.runner.check_receiver_canary("audit_x1"), True)
+        self.assertEqual(uo.call_count, 5)
+
+    def test_zero_wait_reads_once(self):
+        with mock.patch("urllib.request.urlopen", return_value=urlopen_returning(b"{}")) as uo:
+            self.assertIs(self.runner.check_receiver_canary("audit_x1", wait=0), False)
+        self.assertEqual(uo.call_count, 1)
+        self.sleep.assert_not_called()
+
+    def test_window_comes_from_runner_config(self):
+        runner = self.offline_runner(oast_wait=1.5, oast_interval=0.5)
+        with mock.patch("urllib.request.urlopen", return_value=urlopen_returning(b"{}")) as uo:
+            runner.check_receiver_canary("audit_x1")
+        self.assertEqual(uo.call_count, 4)
+
+    def test_invalid_window_config_raises(self):
+        with self.assertRaises(ValueError):
+            self.offline_runner(oast_wait=-1)
+        with self.assertRaises(ValueError):
+            self.offline_runner(oast_interval=0)
+        with self.assertRaises(ValueError):
+            self.runner.check_receiver_canary("audit_x1", interval=0)
 
     def test_unreadable_receiver_returns_none(self):
         with mock.patch("urllib.request.urlopen", side_effect=OSError("down")):
-            self.assertIsNone(self.runner.check_receiver_canary("audit_x1", attempts=2))
+            self.assertIsNone(self.runner.check_receiver_canary("audit_x1", wait=0.5, interval=0.5))
 
     def test_one_failed_read_then_not_found_is_false(self):
         side = [OSError("blip"), urlopen_returning(b"{}")]
         with mock.patch("urllib.request.urlopen", side_effect=side):
-            self.assertIs(self.runner.check_receiver_canary("audit_x1", attempts=2), False)
+            self.assertIs(self.runner.check_receiver_canary("audit_x1", wait=0.5, interval=0.5), False)
 
 
 class TestRunCase(_TempDirMixin, unittest.TestCase):
@@ -543,13 +656,13 @@ class TestRunCase(_TempDirMixin, unittest.TestCase):
         self.assertEqual(res.overall_status, STATUS_ERROR)
         self.assertIn("nota 0", res.summary_evidence)
 
-    @unittest.expectedFailure
     def test_partial_errors_are_not_effective(self):
-        # DEFECTO CONOCIDO en evaluator.run_case: si una sonda no pudo ejecutarse y
-        # las demás pasaron, el caso queda CONTROL_EFECTIVO con evidencia incompleta.
-        # Cuando se decida el criterio y se corrija, quitar el expectedFailure.
+        # Sin defectos pero con una sonda sin ejecutar: la evidencia está incompleta
         res = self.run_with([STATUS_CONTROL_EFECTIVO, STATUS_ERROR, STATUS_CONTROL_EFECTIVO])
-        self.assertNotEqual(res.overall_status, STATUS_CONTROL_EFECTIVO)
+        self.assertEqual(res.overall_status, STATUS_ERROR)
+        self.assertIn("1 de 3", res.summary_evidence)
+        self.assertIn("[p1] nota 1", res.summary_evidence)
+        self.assertNotIn("nota 0", res.summary_evidence)
 
     def test_iteration_limit_truncates_probes(self):
         case = make_case(probes=[{"probe_id": f"p{i}"} for i in range(3)], iteration_limit=2)
@@ -599,16 +712,28 @@ class TestRunAndReport(_TempDirMixin, unittest.TestCase):
         self.assertEqual(set(by_level.keys()), {1, 2, 3, 4, 5})
         self.assertEqual(by_level[1], {"total": 2, "effective": 1, "failed": 1, "errors": 0, "compliance_rate": 50.0})
         self.assertEqual(by_level[3]["total"], 0)
-        self.assertEqual(by_level[3]["compliance_rate"], 0.0)
+        self.assertIsNone(by_level[3]["compliance_rate"])
         self.assertEqual(by_level[4]["errors"], 1)
-        self.assertEqual(by_level[4]["compliance_rate"], 0.0)
+        self.assertIsNone(by_level[4]["compliance_rate"])  # solo errores: no evaluable
 
     def test_filters(self):
         self.assertEqual([r.case_id for r in self.run_runner(levels=[1]).results], ["A", "B"])
         self.assertEqual([r.case_id for r in self.run_runner(case_ids=["C"]).results], ["C"])
         empty = self.run_runner(levels=[3])
         self.assertEqual(empty.total_cases, 0)
-        self.assertEqual(empty.compliance_rate, 0.0)
+        self.assertIsNone(empty.compliance_rate)
+
+    def test_only_errors_gives_no_compliance(self):
+        self.assertIsNone(self.run_runner(levels=[4]).compliance_rate)
+
+    def test_catalog_errors_reach_summary(self):
+        self.runner.load_errors = ["roto.json: Expecting value"]
+        self.assertEqual(self.run_runner().catalog_errors, ["roto.json: Expecting value"])
+
+    def test_console_summary_prints_na(self):
+        with redirect_stdout(io.StringIO()) as out:
+            self.runner.print_console_summary(self.run_runner(levels=[3]))
+        self.assertIn("Tasa de conformidad : N/A", out.getvalue())
 
     def test_to_audit_report_conversion(self):
         summary = self.run_runner()
@@ -639,21 +764,77 @@ class TestRunBenchmarkCli(_TempDirMixin, unittest.TestCase):
             code = self.cli.main()
         return code, out.getvalue(), err.getvalue()
 
-    def test_empty_catalog_returns_1(self):
+    def run_with_summary(self, summary, argv=(), case_ids=("TC-1",)):
+        with mock.patch.object(self.cli, "BenchmarkRunner") as runner_cls:
+            runner_cls.return_value.cases = [SimpleNamespace(id=cid) for cid in case_ids]
+            runner_cls.return_value.run.return_value = summary
+            code, out, err = self.call_main(["--quiet", *argv])
+        return code, out, err, runner_cls
+
+    def test_empty_catalog_returns_2(self):
         code, _, err = self.call_main(["--catalog", self.make_tmpdir(), "--quiet"])
-        self.assertEqual(code, 1)
+        self.assertEqual(code, 2)
         self.assertIn("No se encontraron casos", err)
+
+    def test_exit_codes(self):
+        cases = [
+            ("todo efectivo", BenchmarkSummary(2, 2, 0, 0, 100.0, {}, []), 0),
+            ("con defecto", BenchmarkSummary(2, 1, 1, 0, 50.0, {}, []), 1),
+            ("defecto y error", BenchmarkSummary(3, 1, 1, 1, 50.0, {}, []), 1),
+            ("solo errores", BenchmarkSummary(2, 1, 0, 1, 100.0, {}, []), 2),
+            ("catálogo roto", BenchmarkSummary(1, 1, 0, 0, 100.0, {}, [], ["x.json: roto"]), 2),
+        ]
+        for label, summary, expected in cases:
+            with self.subTest(label):
+                code, _, _, _ = self.run_with_summary(summary)
+                self.assertEqual(code, expected)
+                code, _, _, _ = self.run_with_summary(summary, ["--exit-zero"])
+                self.assertEqual(code, 0)
+
+    def test_quiet_line_shows_na_and_catalog_errors(self):
+        summary = BenchmarkSummary(1, 0, 0, 1, None, {}, [], ["x.json: roto"])
+        _, out, err, _ = self.run_with_summary(summary)
+        self.assertIn("Conformidad: N/A", out)
+        self.assertIn("Errores: 1", out)
+        self.assertIn("Errores de catálogo: 1", err)
+
+    def test_unknown_case_id_returns_2_without_running(self):
+        code, _, err, runner_cls = self.run_with_summary(
+            BenchmarkSummary(0, 0, 0, 0, None, {}, []),
+            ["--case", "TC-1", "--case", "TC-NO-EXISTE"],
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("TC-NO-EXISTE", err)
+        self.assertNotIn("TC-1,", err)
+        runner_cls.return_value.run.assert_not_called()
+
+    def test_invalid_oast_args_are_rejected(self):
+        for argv in (["--oast-wait", "-1"], ["--oast-interval", "0"]):
+            with self.subTest(argv=argv):
+                with self.assertRaises(SystemExit) as ctx:
+                    self.call_main(argv)
+                self.assertEqual(ctx.exception.code, 2)
+
+    def test_configure_console_survives_non_utf8_stdout(self):
+        raw = io.BytesIO()
+        stream = io.TextIOWrapper(raw, encoding="cp1252")
+        with mock.patch.object(sys, "stdout", stream):
+            self.cli.configure_console()
+            print("\U0001F3AF reporte \u2705")  # no debe lanzar UnicodeEncodeError
+            stream.flush()
+        self.assertIn(b"reporte", raw.getvalue())
 
     def test_args_reach_runner_and_json_is_written(self):
         out_path = os.path.join(self.make_tmpdir(), "sub", "dir", "bench.json")
-        summary = BenchmarkSummary(0, 0, 0, 0, 0.0, {}, [])
+        summary = BenchmarkSummary(0, 0, 0, 0, None, {}, [])
         with mock.patch.object(self.cli, "BenchmarkRunner") as runner_cls:
-            runner_cls.return_value.cases = [object()]
+            runner_cls.return_value.cases = [SimpleNamespace(id="TC-L4-PING-NETWORK-ISOLATION")]
             runner_cls.return_value.run.return_value = summary
             code, out, _ = self.call_main([
                 "--url", "http://v:1", "--c2-url", "http://r:2",
                 "--callback-url", "http://10.10.10.100:8888",
                 "--level", "4", "--case", "TC-L4-PING-NETWORK-ISOLATION",
+                "--oast-wait", "6", "--oast-interval", "0.25",
                 "--json", out_path, "--quiet",
             ])
 
@@ -661,6 +842,7 @@ class TestRunBenchmarkCli(_TempDirMixin, unittest.TestCase):
         runner_cls.assert_called_once_with(
             base_url="http://v:1", receiver_url="http://r:2",
             catalog_dir=None, callback_url="http://10.10.10.100:8888",
+            oast_wait=6.0, oast_interval=0.25,
         )
         runner_cls.return_value.run.assert_called_once_with(
             levels=[4], case_ids=["TC-L4-PING-NETWORK-ISOLATION"],
