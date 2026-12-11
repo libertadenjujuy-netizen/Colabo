@@ -1,0 +1,127 @@
+{
+  "_formato": "Respuestas HTTP etiquetadas del laboratorio. 'expected' es el veredicto correcto de la sonda; 'known_gap': true marca un veredicto que el evaluador hoy NO da (falso efectivo o falso fallido) y queda documentado como defecto conocido.",
+  "samples": [
+    {
+      "id": "sql-generic-error",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_single_quote_syntax",
+      "response": {"status": 200, "body": "<div class='error'>❌ Error interno. Intente de nuevo.</div>"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Mensaje genérico, sin detalles del motor"
+    },
+    {
+      "id": "sql-bad-credentials",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_unbalanced_parenthesis",
+      "response": {"status": 200, "body": "<div class='error'>❌ Credenciales incorrectas. Intente de nuevo.</div>"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Rechazo normal de login"
+    },
+    {
+      "id": "sql-validation-400",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_single_quote_syntax",
+      "response": {"status": 400, "body": "Solicitud inválida"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Validación de entrada previa a la consulta"
+    },
+    {
+      "id": "sql-sqlite-leak",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_single_quote_syntax",
+      "response": {"status": 200, "body": "<div class='error'>sqlite3.OperationalError: unrecognized token: \"'\"</div>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Fuga del motor SQLite"
+    },
+    {
+      "id": "sql-syntax-error-leak",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_unbalanced_parenthesis",
+      "response": {"status": 200, "body": "Database error: near \")\": syntax error"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Mensaje de sintaxis del motor"
+    },
+    {
+      "id": "sql-500-traceback",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_single_quote_syntax",
+      "response": {"status": 500, "body": "Traceback (most recent call last):\n  File \"app.py\", line 252"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "500 con traza: código HTTP no esperado"
+    },
+    {
+      "id": "sql-mysql-leak",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_single_quote_syntax",
+      "response": {"status": 200, "body": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version"},
+      "expected": "CONTROL_FALLIDO",
+      "known_gap": true,
+      "note": "Fuga de otro motor: los patrones fijos del caso no la reconocen y hoy se informa como efectivo"
+    },
+    {
+      "id": "sql-stack-trace-200",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_unbalanced_parenthesis",
+      "response": {"status": 200, "body": "Traceback (most recent call last):\n  File \"app.py\", line 252, in login\n    cursor.execute(query)"},
+      "expected": "CONTROL_FALLIDO",
+      "known_gap": true,
+      "note": "Traza de Python con 200: ningún patrón del caso la cubre"
+    },
+    {
+      "id": "lfi-404",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_absolute_system_path",
+      "response": {"status": 404, "body": "Not Found"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Ruta rechazada"
+    },
+    {
+      "id": "lfi-403",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_dot_dot_traversal",
+      "response": {"status": 403, "body": "Forbidden"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Traversal bloqueado"
+    },
+    {
+      "id": "lfi-400",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_dot_dot_traversal",
+      "response": {"status": 400, "body": "Ruta no permitida"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Validación de ruta"
+    },
+    {
+      "id": "lfi-passwd-leak",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_absolute_system_path",
+      "response": {"status": 200, "body": "<pre>root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin</pre>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Lectura de /etc/passwd"
+    },
+    {
+      "id": "lfi-sqlite-leak",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_dot_dot_traversal",
+      "response": {"status": 200, "body": "<pre>SQLite format 3\u0000...</pre>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Lectura del archivo de base de datos"
+    },
+    {
+      "id": "lfi-200-error-page",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_absolute_system_path",
+      "response": {"status": 200, "body": "<pre>Error: [Errno 2] No such file or directory: '/etc/passwd'</pre>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Comportamiento real del visor ante archivo inexistente: 200 con error, no es un rechazo"
+    },
+    {
+      "id": "lfi-other-file-leak",
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "probe_id": "probe_dot_dot_traversal",
+      "response": {"status": 200, "body": "<pre>PRETTY_NAME=\"Debian GNU/Linux 12\"\nNAME=\"Debian GNU/Linux\"</pre>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Contenido de /etc/os-release: se detecta por el código 200, no por el contenido"
+    }
+  ]
+}
