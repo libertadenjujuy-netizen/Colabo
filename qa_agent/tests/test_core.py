@@ -19,6 +19,20 @@ from qa_agent.core.encoders import InputEncoder, JSONFuzzer
 from qa_agent.core.http_client import SecurityQAClient, ResponseCategory
 
 
+def _victim_up(url="http://localhost:8080/Login.aspx"):
+    """True si el servidor víctima responde; si no, las pruebas de integración se omiten."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url, timeout=2):
+            return True
+    except Exception:
+        return False
+
+
+VICTIM_UP = _victim_up()
+SKIP_MSG = "Servidor víctima no disponible en http://localhost:8080"
+
+
 class TestInputEncoders(unittest.TestCase):
     """Pruebas del Módulo 2: Codificadores y transformaciones."""
 
@@ -72,6 +86,7 @@ class TestHttpClientIntegration(unittest.TestCase):
     def setUpClass(cls):
         cls.client = SecurityQAClient(base_url="http://localhost:8080")
 
+    @unittest.skipUnless(VICTIM_UP, SKIP_MSG)
     def test_01_get_login_page_audit(self):
         audit = self.client.get("/Login.aspx")
         self.assertEqual(audit.status_code, 200)
@@ -79,6 +94,7 @@ class TestHttpClientIntegration(unittest.TestCase):
         self.assertGreater(audit.elapsed_ms, 0)
         self.assertIn("missing_security_headers", audit.summary())
 
+    @unittest.skipUnless(VICTIM_UP, SKIP_MSG)
     def test_02_session_cookie_tracking(self):
         self.client.clear_cookies()
         self.assertIsNone(self.client.get_cookie("session_id"))

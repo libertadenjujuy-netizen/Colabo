@@ -45,9 +45,14 @@ class BenchmarkRunner:
         receiver_url: str = "http://127.0.0.1:8888",
         catalog_dir: Optional[str] = None,
         default_timeout: float = 6.0,
+        callback_url: Optional[str] = None,
     ):
         self.base_url = base_url.rstrip("/")
         self.receiver_url = receiver_url.rstrip("/")
+        # URL del receptor tal como la ve el servicio evaluado. En docker-compose
+        # el 127.0.0.1 de la víctima es su propio contenedor, no el receptor
+        # (ahí corresponde p. ej. http://10.10.10.100:8888).
+        self.callback_url = (callback_url or self.receiver_url).rstrip("/")
         self.default_timeout = default_timeout
 
         if catalog_dir:
@@ -93,32 +98,41 @@ class BenchmarkRunner:
         canary_token: str,
         attempts: int = 3,
         delay: float = 0.4,
-    ) -> bool:
+    ) -> Optional[bool]:
         """
-        Consulta diferencial sobre /log del receptor para buscar el identificador
-        único generado en la prueba. Retorna True si el canario fue recibido.
+        Busca en /log del receptor el identificador único generado en la prueba
+        (el token es único por sonda, por eso no hace falta borrar el log).
+        Retorna True si el canario fue recibido, False si el log se leyó y no
+        está, y None si ninguna consulta al receptor pudo completarse.
         """
-        for _ in range(attempts):
+        any_read_ok = False
+        for i in range(attempts):
             try:
                 req = urllib.request.Request(f"{self.receiver_url}/log", method="GET")
                 with urllib.request.urlopen(req, timeout=2.5) as resp:
                     body = resp.read().decode("utf-8", errors="ignore")
+                    any_read_ok = True
                     if canary_token in body:
                         return True
             except Exception:
                 pass
-            time.sleep(delay)
-        return False
+            if i < attempts - 1:
+                time.sleep(delay)
+        return False if any_read_ok else None
+
+    def _replace_template_recursive(self, item: Any, placeholder: str, value: str) -> Any:
+        """Reemplaza recursivamente una plantilla en diccionarios/listas/strings."""
+        if isinstance(item, str):
+            return item.replace(placeholder, value)
+        if isinstance(item, dict):
+            return {k: self._replace_template_recursive(v, placeholder, value) for k, v in item.items()}
+        if isinstance(item, list):
+            return [self._replace_template_recursive(x, placeholder, value) for x in item]
+        return item
 
     def _replace_canary_recursive(self, item: Any, canary_token: str) -> Any:
         """Reemplaza recursivamente la plantilla {canary_token} en diccionarios/listas/strings."""
-        if isinstance(item, str):
-            return item.replace("{canary_token}", canary_token)
-        if isinstance(item, dict):
-            return {k: self._replace_canary_recursive(v, canary_token) for k, v in item.items()}
-        if isinstance(item, list):
-            return [self._replace_canary_recursive(x, canary_token) for x in item]
-        return item
+        return self._replace_template_recursive(item, "{canary_token}", canary_token)
 
     def execute_probe(
         self,
@@ -134,6 +148,11 @@ class BenchmarkRunner:
         params = dict(probe.params or {}) if probe.params else None
         data = dict(probe.data or {}) if probe.data else None
         files = None
+
+        # Plantilla {callback_url}: dirección del receptor vista desde el servicio
+        params = self._replace_template_recursive(params, "{callback_url}", self.callback_url)
+        data = self._replace_template_recursive(data, "{callback_url}", self.callback_url)
+        headers = self._replace_template_recursive(headers, "{callback_url}", self.callback_url)
 
         # Gestión del token canario si la sonda lo requiere
         canary_token: Optional[str] = None
@@ -250,6 +269,17 @@ class BenchmarkRunner:
                 )
 
             canary_received = self.check_receiver_canary(canary_token)
+            if canary_received is None:
+                return AttemptLog(
+                    probe_id=probe.probe_id,
+                    description=probe.description,
+                    http_status=http_status,
+                    elapsed_ms=round(elapsed_ms, 2),
+                    control_status=STATUS_ERROR,
+                    evidence="",
+                    canary_token=canary_token,
+                    note="No se pudo leer /log del receptor: resultado OAST indeterminado",
+                )
             if canary_received:
                 defect_reasons.append(f"El token canario '{canary_token}' fue recibido en el C2 (falta aislamiento)")
                 evidence_snippets.append(f"Callback saliente confirmado en receiver: {canary_token}")

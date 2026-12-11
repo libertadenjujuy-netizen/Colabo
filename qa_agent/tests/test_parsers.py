@@ -25,6 +25,20 @@ from qa_agent.parsers.json_parser import JSONResponseParser
 from qa_agent.parsers.leak_detector import LeakDetector
 
 
+def _victim_up(url="http://localhost:8080/Login.aspx"):
+    """True si el servidor víctima responde; si no, las pruebas de integración se omiten."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(url, timeout=2):
+            return True
+    except Exception:
+        return False
+
+
+VICTIM_UP = _victim_up()
+SKIP_MSG = "Servidor víctima no disponible en http://localhost:8080"
+
+
 def _read_admin_password():
     """Lee la credencial admin desde la base del laboratorio para pruebas de integración.
 
@@ -94,6 +108,7 @@ class TestHTMLResponseParser(unittest.TestCase):
         aspnet_state = form.get_aspnet_state_fields()
         self.assertIn("__VIEWSTATE", aspnet_state)
 
+    @unittest.skipUnless(VICTIM_UP, SKIP_MSG)
     def test_integration_with_victim_login_page(self):
         client = SecurityQAClient(base_url="http://localhost:8080")
         resp = client.get("/Login.aspx")
@@ -167,6 +182,7 @@ class TestJSONResponseParser(unittest.TestCase):
         self.assertFalse(parser.is_valid_json)
         self.assertTrue(parser.is_html_error_page())
 
+    @unittest.skipUnless(VICTIM_UP, SKIP_MSG)
     def test_integration_with_victim_api_users(self):
         client = SecurityQAClient(base_url="http://localhost:8080")
 

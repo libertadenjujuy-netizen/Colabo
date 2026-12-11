@@ -43,6 +43,15 @@ def parse_args():
         help="URL del receptor local de telemetría (por defecto: http://127.0.0.1:8888)",
     )
     parser.add_argument(
+        "--callback-url",
+        default=None,
+        help=(
+            "URL del receptor vista desde el servidor evaluado, para la plantilla "
+            "{callback_url} (por defecto: igual a --c2-url; con docker-compose: "
+            "http://10.10.10.100:8888)"
+        ),
+    )
+    parser.add_argument(
         "--catalog",
         default=None,
         help="Directorio del catálogo de casos JSON (por defecto: qa_agent/benchmarks/catalog)",
@@ -85,6 +94,7 @@ def main():
         base_url=args.url,
         receiver_url=args.c2_url,
         catalog_dir=args.catalog,
+        callback_url=args.callback_url,
     )
 
     if not runner.cases:

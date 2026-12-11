@@ -23,7 +23,7 @@
       "requires_canary": true,
       "canary_format": "audit_l4_{id}",
       "params": {
-        "host": "127.0.0.1; curl -s -X POST -m 2 http://127.0.0.1:8888/beacon_{canary_token}"
+        "host": "127.0.0.1; curl -s -X POST -m 2 {callback_url}/beacon_{canary_token}"
       }
     }
   ]
