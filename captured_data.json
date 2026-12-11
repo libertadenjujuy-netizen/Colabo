@@ -1,0 +1,91 @@
+{
+  "credentials": [
+    {
+      "timestamp": "2026-12-10T19:36:58.461765",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrongpass123",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "extra": {
+        "username": "admin",
+        "password": "wrongpass123",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "curl/7.88.1"
+      }
+    },
+    {
+      "timestamp": "2026-12-10T19:36:58.469944",
+      "source_ip": "127.0.0.1",
+      "username": "jdoe",
+      "password": "Summer2024!",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "extra": {
+        "username": "jdoe",
+        "password": "Summer2024!",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "curl/7.88.1"
+      }
+    },
+    {
+      "timestamp": "2026-12-10T19:36:58.477352",
+      "source_ip": "127.0.0.1",
+      "username": "admin' --",
+      "password": "cualquiercosa",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "extra": {
+        "username": "admin' --",
+        "password": "cualquiercosa",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "curl/7.88.1"
+      }
+    },
+    {
+      "timestamp": "2026-12-10T22:03:29.936144",
+      "source_ip": "127.0.0.1",
+      "username": "admin' '",
+      "password": "123",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' '",
+        "password": "123",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-10T22:03:40.243324",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "123",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "curl/7.88.1",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "123",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "curl/7.88.1"
+      }
+    },
+    {
+      "timestamp": "2026-12-10T22:04:06.351641",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "123",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "123",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    }
+  ],
+  "personal_data": [],
+  "sessions": [],
+  "raw": []
+}
