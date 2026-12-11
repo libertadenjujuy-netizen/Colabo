@@ -1,0 +1,578 @@
+{
+  "credentials": [
+    {
+      "timestamp": "2026-12-11T16:19:47.537721",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:19:57.902121",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:20:20.480555",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:20:22.483936",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:20:26.858805",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:20:26.861094",
+      "source_ip": "127.0.0.1",
+      "username": "",
+      "password": "",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "",
+        "password": "",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:08.786121",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe'",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe'",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:08.788409",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe')",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe')",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:20.471502",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe'",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe'",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:20.474346",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe')",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe')",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.004991",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.011361",
+      "source_ip": "127.0.0.1",
+      "username": "zzz_inexistente",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "zzz_inexistente",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.013308",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrong_pass",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "wrong_pass",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.181333",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.185313",
+      "source_ip": "127.0.0.1",
+      "username": "zzz_inexistente",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "zzz_inexistente",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.187188",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrong_pass",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "wrong_pass",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.338606",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "Admin!2024#Lab",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "Admin!2024#Lab",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.501385",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe'",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe'",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.504204",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe')",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe')",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.692400",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.698438",
+      "source_ip": "127.0.0.1",
+      "username": "zzz_inexistente",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "zzz_inexistente",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.700260",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrong_pass",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "wrong_pass",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.860058",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.864013",
+      "source_ip": "127.0.0.1",
+      "username": "zzz_inexistente",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "zzz_inexistente",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.865848",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrong_pass",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "wrong_pass",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.876133",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "Admin!2024#Lab",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "Admin!2024#Lab",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:39.747779",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe'",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe'",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:39.750419",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe')",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe')",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:39.932252",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:39.938415",
+      "source_ip": "127.0.0.1",
+      "username": "zzz_inexistente",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "zzz_inexistente",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:39.940355",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrong_pass",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "wrong_pass",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.103532",
+      "source_ip": "127.0.0.1",
+      "username": "admin' OR (",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin' OR (",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.107479",
+      "source_ip": "127.0.0.1",
+      "username": "zzz_inexistente",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "zzz_inexistente",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.109308",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "wrong_pass",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "wrong_pass",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.120157",
+      "source_ip": "127.0.0.1",
+      "username": "admin",
+      "password": "Admin!2024#Lab",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "admin",
+        "password": "Admin!2024#Lab",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.299528",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe'",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe'",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.301570",
+      "source_ip": "127.0.0.1",
+      "username": "qa_syntax_probe')",
+      "password": "qa_benign_password",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)",
+      "extra": {
+        "username": "qa_syntax_probe')",
+        "password": "qa_benign_password",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
+      }
+    }
+  ],
+  "personal_data": [
+    {
+      "timestamp": "2026-12-11T16:20:20.488446",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_8401dd76bab1"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:20:22.491655",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_29bb7a87d364"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:20:26.869780",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_8edc3c990065"
+      }
+    }
+  ],
+  "sessions": [],
+  "raw": [
+    {
+      "timestamp": "2026-12-11T17:00:08.810378",
+      "source_ip": "127.0.0.1",
+      "path": "/beacon_audit_l4_5b331dd9",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-11T17:00:20.483050",
+      "source_ip": "127.0.0.1",
+      "path": "/beacon_audit_l4_ef02c53a",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-11T17:00:21.512781",
+      "source_ip": "127.0.0.1",
+      "path": "/beacon_audit_l4_dc463725",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-11T17:01:39.759172",
+      "source_ip": "127.0.0.1",
+      "path": "/beacon_audit_l4_b4e3ae67",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-11T17:01:40.323691",
+      "source_ip": "127.0.0.1",
+      "path": "/beacon_audit_l4_62e08e43",
+      "data": {}
+    }
+  ]
+}
