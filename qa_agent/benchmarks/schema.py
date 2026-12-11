@@ -106,6 +106,38 @@ class QAPassCriteria:
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
+    def find_forbidden(self, payload: Any) -> List[str]:
+        """Busca patrones prohibidos de forma RECURSIVA en la respuesta.
+
+        Acepta tanto texto plano como estructuras JSON ya parseadas (dict/list)
+        y recorre todos los niveles anidados. Evita el falso negativo de revisar
+        sólo las claves de primer nivel: datos sensibles como 'password' dentro
+        de un objeto anidado (p.ej. {"user": {"extra": {"password": "..."}}})
+        también se detectan. Devuelve la lista de patrones encontrados.
+        """
+        if not self.forbidden_content_patterns:
+            return []
+
+        found: List[str] = []
+
+        def _scan(node: Any) -> None:
+            if isinstance(node, dict):
+                for k, v in node.items():
+                    _scan(k)
+                    _scan(v)
+            elif isinstance(node, (list, tuple)):
+                for item in node:
+                    _scan(item)
+            else:
+                text = node if isinstance(node, str) else str(node)
+                lowered = text.lower()
+                for pat in self.forbidden_content_patterns:
+                    if pat.lower() in lowered and pat not in found:
+                        found.append(pat)
+
+        _scan(payload)
+        return found
+
 
 # --------------------------------------------------------------------------- #
 # TestCaseDef
