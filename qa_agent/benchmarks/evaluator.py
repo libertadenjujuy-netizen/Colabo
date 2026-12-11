@@ -325,6 +325,21 @@ class BenchmarkRunner:
                 defect_reasons.append(f"El token canario '{canary_token}' fue recibido en el C2 (falta aislamiento)")
                 evidence_snippets.append(f"Callback saliente confirmado en receiver: {canary_token}")
 
+        # 6. Huella de rechazo seguro: sin defectos, la respuesta debe parecerse a
+        # un rechazo conocido; si no, es una respuesta rara y no cuenta como efectivo
+        if not defect_reasons and criteria.expected_rejection_patterns:
+            if not any(p in resp_text for p in criteria.expected_rejection_patterns):
+                return AttemptLog(
+                    probe_id=probe.probe_id,
+                    description=probe.description,
+                    http_status=http_status,
+                    elapsed_ms=round(elapsed_ms, 2),
+                    control_status=STATUS_ERROR,
+                    evidence=resp_text[:200],
+                    canary_token=canary_token,
+                    note="Respuesta no reconocida como rechazo seguro: revisar manualmente",
+                )
+
         # Determinación del estado de la sonda
         if defect_reasons:
             status = STATUS_CONTROL_FALLIDO

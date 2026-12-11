@@ -84,6 +84,10 @@ class QAPassCriteria:
     forbidden_content_patterns: List[str] = field(default_factory=list)
     required_content_patterns: List[str] = field(default_factory=list)
     forbidden_json_fields: List[str] = field(default_factory=list)
+    # Huellas de un rechazo seguro conocido. Si se declaran y la respuesta no
+    # tiene defectos pero tampoco coincide con ninguna, la sonda queda en ERROR
+    # (respuesta no reconocida) en lugar de contarse como control efectivo.
+    expected_rejection_patterns: List[str] = field(default_factory=list)
     disallow_receiver_canary: bool = False  # Si True, el canario no debe llegar al C2
 
     @classmethod
@@ -93,6 +97,7 @@ class QAPassCriteria:
             forbidden_content_patterns=list(d.get("forbidden_content_patterns", [])),
             required_content_patterns=list(d.get("required_content_patterns", [])),
             forbidden_json_fields=list(d.get("forbidden_json_fields", [])),
+            expected_rejection_patterns=list(d.get("expected_rejection_patterns", [])),
             disallow_receiver_canary=parse_bool(
                 d.get("disallow_receiver_canary", False), "disallow_receiver_canary"
             ),

@@ -90,5 +90,32 @@ class TestCorpus(unittest.TestCase):
                 )
 
 
+class TestRejectionPatterns(unittest.TestCase):
+    def test_criteria_parses_rejection_patterns(self):
+        from qa_agent.benchmarks.schema import QAPassCriteria
+        crit = QAPassCriteria.from_dict({"expected_rejection_patterns": ["a", "b"]})
+        self.assertEqual(crit.expected_rejection_patterns, ["a", "b"])
+        self.assertEqual(QAPassCriteria.from_dict({}).expected_rejection_patterns, [])
+
+    def test_defect_wins_over_unrecognized(self):
+        # Una fuga conocida es FALLIDO aunque no parezca un rechazo
+        with redirect_stdout(io.StringIO()):
+            runner = BenchmarkRunner(catalog_dir=CATALOG_DIR)
+        case = next(c for c in runner.cases if c.id == "TC-L2-SQL-ERROR-SUPPRESSION")
+        log = runner.execute_probe(
+            RecordedClient(200, "sqlite3.OperationalError: x"), case, case.probes[0]
+        )
+        self.assertEqual(log.control_status, "CONTROL_FALLIDO")
+
+    def test_case_without_patterns_is_unaffected(self):
+        # LFI no declara huellas: un 404 con cuerpo cualquiera sigue siendo efectivo
+        with redirect_stdout(io.StringIO()):
+            runner = BenchmarkRunner(catalog_dir=CATALOG_DIR)
+        case = next(c for c in runner.cases if c.id == "TC-L2-LFI-PATH-CONTAINMENT")
+        self.assertEqual(case.qa_pass_criteria.expected_rejection_patterns, [])
+        log = runner.execute_probe(RecordedClient(404, "lo que sea"), case, case.probes[0])
+        self.assertEqual(log.control_status, "CONTROL_EFECTIVO")
+
+
 if __name__ == "__main__":
     unittest.main()

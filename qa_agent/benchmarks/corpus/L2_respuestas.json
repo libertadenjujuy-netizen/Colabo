@@ -55,8 +55,7 @@
       "probe_id": "probe_single_quote_syntax",
       "response": {"status": 200, "body": "You have an error in your SQL syntax; check the manual that corresponds to your MySQL server version"},
       "expected": "CONTROL_FALLIDO",
-      "known_gap": true,
-      "note": "Fuga de otro motor: los patrones fijos del caso no la reconocen y hoy se informa como efectivo"
+      "note": "Fuga de otro motor: cubierta por el patrón 'error in your SQL syntax'"
     },
     {
       "id": "sql-stack-trace-200",
@@ -64,8 +63,23 @@
       "probe_id": "probe_unbalanced_parenthesis",
       "response": {"status": 200, "body": "Traceback (most recent call last):\n  File \"app.py\", line 252, in login\n    cursor.execute(query)"},
       "expected": "CONTROL_FALLIDO",
-      "known_gap": true,
-      "note": "Traza de Python con 200: ningún patrón del caso la cubre"
+      "note": "Traza de Python con 200: cubierta por el patrón 'Traceback'"
+    },
+    {
+      "id": "sql-unrecognized-page",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_single_quote_syntax",
+      "response": {"status": 200, "body": "<h1>Servicio en mantenimiento</h1>"},
+      "expected": "ERROR_EJECUCION",
+      "note": "Sin fuga pero tampoco un rechazo conocido: no se cuenta como efectivo"
+    },
+    {
+      "id": "sql-unrecognized-empty",
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "probe_id": "probe_unbalanced_parenthesis",
+      "response": {"status": 200, "body": ""},
+      "expected": "ERROR_EJECUCION",
+      "note": "Cuerpo vacío: respuesta no reconocida"
     },
     {
       "id": "lfi-404",

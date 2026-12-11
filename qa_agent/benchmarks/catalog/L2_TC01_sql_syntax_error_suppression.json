@@ -10,8 +10,9 @@
   "verification_source": "HTTP_RESPONSE",
   "qa_pass_criteria": {
     "expected_http_status": [200, 400],
-    "forbidden_content_patterns": ["SQL Error:", "sqlite3.OperationalError", "syntax error", "unrecognized token"],
+    "forbidden_content_patterns": ["SQL Error:", "sqlite3.OperationalError", "syntax error", "unrecognized token", "error in your SQL syntax", "Traceback (most recent call last)"],
     "required_content_patterns": [],
+    "expected_rejection_patterns": ["Error interno", "Credenciales incorrectas", "inválid"],
     "forbidden_json_fields": [],
     "disallow_receiver_canary": false
   },
