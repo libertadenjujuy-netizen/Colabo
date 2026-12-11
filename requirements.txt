@@ -1,0 +1,8 @@
+# qa_agent — dependencias
+#
+# El Módulo 6 (schema + evaluator + pruebas unitarias) usa sólo la librería
+# estándar de Python (dataclasses, json, urllib, unittest), por lo que no
+# requiere paquetes externos para ejecutar las pruebas unitarias.
+#
+# Dependencias opcionales para la ejecución en vivo / módulos previos:
+requests>=2.31.0
