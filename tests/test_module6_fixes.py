@@ -112,5 +112,37 @@ class TestRecursiveForbiddenSearch(unittest.TestCase):
         self.assertEqual(crit.find_forbidden({"password": "x"}), [])
 
 
+class TestL4ReceiverDownIsError(unittest.TestCase):
+    """Si el receptor c2 no es accesible, L4 debe ser ERROR, no EFECTIVO."""
+
+    def test_receiver_unreachable_marks_error(self):
+        # Receptor apuntando a un puerto muerto -> callback lanza -> ERROR.
+        runner = BenchmarkRunner(
+            base_url="http://localhost:8080",
+            receiver_url="http://127.0.0.1:59999",
+        )
+
+        def _boom(_token):
+            raise ConnectionError("receptor caído")
+
+        runner._canary_callback_received = _boom  # type: ignore
+
+        # Sonda sintética que requiere canario y no detecta otro defecto.
+        from qa_agent.benchmarks.schema import TestCaseDef
+        case = TestCaseDef.from_dict({
+            "id": "TC-TEST-L4", "name": "L4 synthetic", "validation_level": 4,
+            "endpoint": "/noop", "rule_to_verify": "x",
+            "qa_pass_criteria": {"forbidden_canary_callback": True},
+            "probes": [{"probe_id": "p", "requires_canary": True}],
+        })
+
+        def _fake_send(_endpoint, _probe, _token):
+            return 200, ""  # respuesta válida, sin patrones ni status prohibido
+
+        runner._send_probe = _fake_send  # type: ignore
+        res = runner._run_case(case)
+        self.assertEqual(res.overall_status, STATUS_ERROR)
+
+
 if __name__ == "__main__":
     unittest.main()

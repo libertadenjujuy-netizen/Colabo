@@ -181,6 +181,48 @@
         "victim_ip": "127.0.0.1",
         "user_agent": "Python-urllib/3.11"
       }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:05.814948",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:54.386134",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:54.389167",
+      "source_ip": "127.0.0.1",
+      "username": "",
+      "password": "",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "",
+        "password": "",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
     }
   ],
   "personal_data": [
@@ -210,6 +252,34 @@
       "source_ip": "127.0.0.1",
       "data": {
         "canary": "audit_7d30f8c2252a"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:05.822653",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_2a85e246d53a"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:05.912136",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_4e9280f22fb5"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:34.819005",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_10c913c4acee"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:32:54.398370",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_2ba4542f4892"
       }
     }
   ],

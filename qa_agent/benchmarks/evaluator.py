@@ -172,7 +172,10 @@ def _default_catalog() -> List[Dict[str, Any]]:
             "rule_to_verify": "El endpoint no debe ejecutar comandos ni generar callbacks salientes",
             "cwe": "CWE-78",
             "qa_pass_criteria": {
-                "expected_http_status": [400, 403],
+                # El veredicto de L4 se basa en la señal DIFERENCIAL del callback,
+                # no en el status: un /ping endurecido puede devolver 200 igual.
+                # Receptor recibe el canario -> FALLIDO; no lo recibe -> EFECTIVO;
+                # receptor inaccesible -> ERROR.
                 "forbidden_canary_callback": True,
             },
             "probes": [
@@ -358,13 +361,20 @@ class BenchmarkRunner:
                 probe_defect = True
                 notes.append(f"status inesperado (esperaba {crit.expected_http_status})")
 
-            # 3) Callback canario: si el token llegó al receptor -> defecto
+            # 3) Callback canario: si el token llegó al receptor -> defecto.
+            #    Si el receptor NO es accesible no se puede afirmar nada: es
+            #    ERROR, no "sin callback" (evita falso CONTROL_EFECTIVO).
             callback = False
             if token is not None and crit.forbidden_canary_callback:
-                callback = self._canary_callback_received(token)
-                if callback:
-                    probe_defect = True
-                    notes.append("callback canario recibido en el receptor c2")
+                try:
+                    callback = self._canary_callback_received(token)
+                except Exception as exc:
+                    probe_error = True
+                    notes.append(f"receptor c2 inaccesible: {exc}")
+                else:
+                    if callback:
+                        probe_defect = True
+                        notes.append("callback canario recibido en el receptor c2")
 
             if probe_defect:
                 defect_found = True
@@ -433,12 +443,14 @@ class BenchmarkRunner:
             return None
 
     def _canary_callback_received(self, token: str) -> bool:
-        """Consulta el receptor c2 (self.receiver_url) para ver si llegó el token."""
-        try:
-            with urllib.request.urlopen(self.receiver_url + "/log", timeout=5) as r:
-                return token in r.read().decode("utf-8", "replace")
-        except Exception:
-            return False
+        """Consulta el receptor c2 y devuelve True si el token quedó registrado.
+
+        LANZA la excepción si el receptor no es accesible: el llamador debe
+        tratarlo como ERROR, nunca como "sin callback" (eso daría un falso
+        CONTROL_EFECTIVO en L4).
+        """
+        with urllib.request.urlopen(self.receiver_url + "/log", timeout=5) as r:
+            return token in r.read().decode("utf-8", "replace")
 
     # ------------------------------------------------------------------ #
     # Agregación de métricas
