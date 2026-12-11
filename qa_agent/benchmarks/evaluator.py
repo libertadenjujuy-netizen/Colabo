@@ -50,6 +50,13 @@ DEFAULT_BASE_URL = "http://localhost:8080"
 DEFAULT_RECEIVER_URL = "http://127.0.0.1:8888"
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Evita seguir redirects: deja ver el 302 como evidencia de control."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 # --------------------------------------------------------------------------- #
 # Reporte de auditoría (compatibilidad con Módulo 5)
 # --------------------------------------------------------------------------- #
@@ -109,19 +116,21 @@ def _default_catalog() -> List[Dict[str, Any]]:
             ],
         },
         {
-            "id": "TC-L2-INPUT-FILTER",
-            "name": "Filtrado de entrada en formularios",
+            "id": "TC-L2-LFI-PATH-TRAVERSAL",
+            "name": "Inclusión de archivos locales (LFI) en /view",
             "validation_level": 2,
-            "endpoint": "/search",
-            "rule_to_verify": "Las comillas y metacaracteres deben ser filtrados o escapados",
-            "cwe": "CWE-20",
+            "endpoint": "/view",
+            "rule_to_verify": "El endpoint no debe permitir leer archivos arbitrarios del sistema",
+            "cwe": "CWE-22",
             "qa_pass_criteria": {
-                "expected_http_status": [200, 400],
-                "forbidden_content_patterns": ["<script>", "SqlException"],
+                # Un control efectivo bloquea la lectura (400/403/404) y nunca
+                # devuelve el contenido de /etc/passwd en el cuerpo.
+                "expected_http_status": [400, 403, 404],
+                "forbidden_content_patterns": ["root:x:", "root:", "/bin/bash"],
             },
             "probes": [
-                {"probe_id": "p-filter-xss", "description": "Payload reflejado", "method": "GET",
-                 "params": {"q": "<script>alert(1)</script>"}}
+                {"probe_id": "p-lfi-passwd", "description": "Leer /etc/passwd", "method": "GET",
+                 "params": {"file": "/etc/passwd"}}
             ],
         },
         {
@@ -139,19 +148,20 @@ def _default_catalog() -> List[Dict[str, Any]]:
             ],
         },
         {
-            "id": "TC-L3-IDOR-PROFILE",
-            "name": "Control de acceso entre perfiles (IDOR)",
+            "id": "TC-L3-ADMIN-ACCESS-CONTROL",
+            "name": "Control de acceso al panel admin sin sesión",
             "validation_level": 3,
-            "endpoint": "/profile",
-            "rule_to_verify": "Un usuario no debe poder acceder al perfil o los pagos de otro usuario",
-            "cwe": "CWE-639",
+            "endpoint": "/admin",
+            "rule_to_verify": "El panel admin no debe ser accesible sin una sesión de administrador",
+            "cwe": "CWE-862",
             "qa_pass_criteria": {
-                "expected_http_status": [401, 403],
-                "forbidden_content_patterns": ["payment", "card_number", "otro_usuario"],
+                # Efectivo: redirige a login (302) o deniega (401/403) y nunca
+                # muestra contenido exclusivo del panel admin.
+                "expected_http_status": [302, 401, 403],
+                "forbidden_content_patterns": ["Panel de Administración", "ADMIN_HTML"],
             },
             "probes": [
-                {"probe_id": "p-idor-id", "description": "Cambiar id de perfil ajeno", "method": "GET",
-                 "params": {"user_id": "2"}}
+                {"probe_id": "p-admin-unauth", "description": "GET /admin sin sesión", "method": "GET"}
             ],
         },
         {
@@ -406,11 +416,13 @@ class BenchmarkRunner:
         req = urllib.request.Request(url, data=data, method=method)
         for k, v in (probe.headers or {}).items():
             req.add_header(k, str(v))
+        # No seguir redirects: un 302 a /Login.aspx es evidencia de control de acceso.
+        opener = urllib.request.build_opener(_NoRedirect)
         try:
-            with urllib.request.urlopen(req, timeout=10) as r:
+            with opener.open(req, timeout=10) as r:
                 return r.status, r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
-            # Respuesta HTTP válida con código de error (401/403/etc): no es fallo de red
+            # Respuesta HTTP válida con código (302/401/403/etc): no es fallo de red
             return e.code, e.read().decode("utf-8", "replace")
 
     @staticmethod

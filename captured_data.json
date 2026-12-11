@@ -83,9 +83,136 @@
         "victim_ip": "127.0.0.1",
         "user_agent": "SecurityQAAgent/1.0 (App Diagnostic & Verification Tool)"
       }
+    },
+    {
+      "timestamp": "2026-12-11T16:22:56.065830",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:22:56.069101",
+      "source_ip": "127.0.0.1",
+      "username": "",
+      "password": "",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "",
+        "password": "",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:17.710611",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:17.714294",
+      "source_ip": "127.0.0.1",
+      "username": "",
+      "password": "",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "",
+        "password": "",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:17.814804",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:40.309992",
+      "source_ip": "127.0.0.1",
+      "username": "admin'",
+      "password": "x",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "admin'",
+        "password": "x",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:40.312917",
+      "source_ip": "127.0.0.1",
+      "username": "",
+      "password": "",
+      "victim_ip": "127.0.0.1",
+      "user_agent": "Python-urllib/3.11",
+      "extra": {
+        "username": "",
+        "password": "",
+        "victim_ip": "127.0.0.1",
+        "user_agent": "Python-urllib/3.11"
+      }
     }
   ],
-  "personal_data": [],
+  "personal_data": [
+    {
+      "timestamp": "2026-12-11T16:22:56.077584",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_497f50c38a76"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:17.723304",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_90fbd7d78bea"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:17.821920",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_3aa6246a815c"
+      }
+    },
+    {
+      "timestamp": "2026-12-11T16:27:40.321807",
+      "source_ip": "127.0.0.1",
+      "data": {
+        "canary": "audit_7d30f8c2252a"
+      }
+    }
+  ],
   "sessions": [],
   "raw": []
 }
