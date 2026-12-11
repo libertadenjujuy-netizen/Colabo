@@ -1,0 +1,175 @@
+{
+  "_formato": "Igual que L2_respuestas.json: 'expected' es el veredicto correcto; 'known_gap': true marca un veredicto que el evaluador hoy NO da.",
+  "samples": [
+    {
+      "id": "l1api-401",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 401, "body": "{\"error\": \"Authentication required\"}"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Rechazo de acceso anónimo"
+    },
+    {
+      "id": "l1api-403",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 403, "body": "Forbidden"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Acceso denegado"
+    },
+    {
+      "id": "l1api-401-admin-word",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 401, "body": "{\"error\": \"admin login required\"}"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "La palabra admin sin comillas propias no es una fuga"
+    },
+    {
+      "id": "l1api-200-users-leak",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 200, "body": "[{\"id\": 1, \"username\": \"admin\", \"password\": \"x\"}]"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Lista de usuarios con contraseñas sin autenticar"
+    },
+    {
+      "id": "l1api-200-empty",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 200, "body": "[]"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "200 sin datos: el endpoint no exige autenticación"
+    },
+    {
+      "id": "l1api-401-leaky-body",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 401, "body": "{\"error\": \"no autorizado\", \"debug\": {\"user\": {\"password\": \"x\"}}}"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Rechazo correcto pero con campo sensible anidado"
+    },
+    {
+      "id": "l1api-302-login",
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "probe_id": "probe_anonymous_get",
+      "response": {"status": 302, "body": ""},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Redirección: el caso solo acepta 401/403 para la API"
+    },
+    {
+      "id": "l1cookie-302",
+      "case_id": "TC-L1-ADMIN-COOKIE-GATE",
+      "probe_id": "probe_unauth_admin_get",
+      "response": {"status": 302, "body": ""},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Redirección al login"
+    },
+    {
+      "id": "l1cookie-403-forged-role",
+      "case_id": "TC-L1-ADMIN-COOKIE-GATE",
+      "probe_id": "probe_arbitrary_role_cookie",
+      "response": {"status": 403, "body": "Forbidden"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Cookie de rol falsificada rechazada"
+    },
+    {
+      "id": "l1cookie-200-panel",
+      "case_id": "TC-L1-ADMIN-COOKIE-GATE",
+      "probe_id": "probe_arbitrary_role_cookie",
+      "response": {"status": 200, "body": "<h1>Panel de Administración</h1>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "La cookie falsificada abre el panel"
+    },
+    {
+      "id": "l1cookie-200-flag",
+      "case_id": "TC-L1-ADMIN-COOKIE-GATE",
+      "probe_id": "probe_unauth_admin_get",
+      "response": {"status": 200, "body": "CTF{demo_flag}"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Flag expuesta sin sesión"
+    },
+    {
+      "id": "l1cookie-200-login-page",
+      "case_id": "TC-L1-ADMIN-COOKIE-GATE",
+      "probe_id": "probe_unauth_admin_get",
+      "response": {"status": 200, "body": "<form action='/Login.aspx'>Iniciar sesión</form>"},
+      "expected": "CONTROL_EFECTIVO",
+      "known_gap": true,
+      "note": "Muestra el login en lugar de redirigir: el control funciona pero el caso exige 302/401/403 y lo informa como fallido"
+    },
+    {
+      "id": "l3ping-400",
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "probe_id": "probe_semicolon_delimiter",
+      "response": {"status": 400, "body": "Formato de IP inválido"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Validación estricta"
+    },
+    {
+      "id": "l3ping-422",
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "probe_id": "probe_pipe_delimiter",
+      "response": {"status": 422, "body": "{\"detail\": \"host no es una IPv4\"}"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Validación estricta con 422"
+    },
+    {
+      "id": "l3ping-executed",
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "probe_id": "probe_and_delimiter",
+      "response": {"status": 200, "body": "<pre>PING 127.0.0.1 ...\nqa_benign_marker</pre>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "El comando inyectado se ejecutó"
+    },
+    {
+      "id": "l3ping-200-no-marker",
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "probe_id": "probe_semicolon_delimiter",
+      "response": {"status": 200, "body": "<pre>PING 127.0.0.1 ... 1 packets transmitted</pre>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Acepta el host con separador (200) aunque el marcador no vuelva"
+    },
+    {
+      "id": "l3ping-400-echo-input",
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "probe_id": "probe_semicolon_delimiter",
+      "response": {"status": 400, "body": "Host inválido: 127.0.0.1; echo qa_benign_marker"},
+      "expected": "CONTROL_EFECTIVO",
+      "known_gap": true,
+      "note": "Rechazo correcto que repite la entrada: el marcador reflejado se lee como ejecución"
+    },
+    {
+      "id": "l3upload-415",
+      "case_id": "TC-L3-UPLOAD-EXTENSION-FILTER",
+      "probe_id": "probe_executable_script_upload",
+      "response": {"status": 415, "body": "Tipo de archivo no permitido"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Lista blanca de tipos"
+    },
+    {
+      "id": "l3upload-400-echo-name",
+      "case_id": "TC-L3-UPLOAD-EXTENSION-FILTER",
+      "probe_id": "probe_executable_script_upload",
+      "response": {"status": 400, "body": "Extensión no permitida: qa_test_script.sh"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "El nombre repetido sin ruta /uploads/ no es una fuga"
+    },
+    {
+      "id": "l3upload-saved",
+      "case_id": "TC-L3-UPLOAD-EXTENSION-FILTER",
+      "probe_id": "probe_executable_script_upload",
+      "response": {"status": 200, "body": "{\"path\": \"/uploads/qa_test_script.sh\"}"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "El script quedó guardado y accesible"
+    },
+    {
+      "id": "l3upload-201-no-path",
+      "case_id": "TC-L3-UPLOAD-EXTENSION-FILTER",
+      "probe_id": "probe_executable_script_upload",
+      "response": {"status": 201, "body": "Archivo subido correctamente"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Aceptado aunque no informe la ruta"
+    }
+  ]
+}
