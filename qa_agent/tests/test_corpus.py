@@ -16,6 +16,7 @@ import os
 import unittest
 from contextlib import redirect_stdout
 from types import SimpleNamespace
+from unittest import mock
 
 from qa_agent.benchmarks.evaluator import BenchmarkRunner
 
@@ -56,8 +57,13 @@ class TestCorpus(unittest.TestCase):
         case = self.cases[sample["case_id"]]
         probe = next(p for p in case.probes if p.probe_id == sample["probe_id"])
         resp = sample["response"]
-        log = self.runner.execute_probe(RecordedClient(resp["status"], resp["body"]), case, probe)
-        return log.control_status
+        client = RecordedClient(resp["status"], resp["body"])
+        rcv = sample.get("receiver")
+        if rcv is None:
+            return self.runner.execute_probe(client, case, probe).control_status
+        with mock.patch.object(self.runner, "is_receiver_available", return_value=rcv["available"]), \
+                mock.patch.object(self.runner, "check_receiver_canary", return_value=rcv["canary"]):
+            return self.runner.execute_probe(client, case, probe).control_status
 
     def test_corpus_not_empty_and_ids_unique(self):
         self.assertGreater(len(self.samples), 0)

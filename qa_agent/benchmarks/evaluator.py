@@ -267,12 +267,17 @@ class BenchmarkRunner:
                 )
 
         # 2. Validación de patrones prohibidos en respuesta (fugas de información, errores, marcadores)
+        scan_text = resp_text
+        if criteria.ignore_reflected_input:
+            sent = [str(v) for src in (params, data) if isinstance(src, dict) for v in src.values()]
+            for value in sorted({v for v in sent if len(v) >= 4}, key=len, reverse=True):
+                scan_text = scan_text.replace(value, "")
         for forbidden in criteria.forbidden_content_patterns:
             search_pattern = forbidden.replace("{canary_token}", canary_token) if canary_token else forbidden
-            if search_pattern in resp_text:
+            if search_pattern in scan_text:
                 defect_reasons.append(f"Patrón prohibido detectado en respuesta: '{search_pattern}'")
-                idx = resp_text.find(search_pattern)
-                snippet = resp_text[max(0, idx - 40): min(len(resp_text), idx + len(search_pattern) + 40)]
+                idx = scan_text.find(search_pattern)
+                snippet = scan_text[max(0, idx - 40): min(len(scan_text), idx + len(search_pattern) + 40)]
                 evidence_snippets.append(snippet.strip())
 
         # 3. Validación de campos JSON prohibidos (a cualquier profundidad)

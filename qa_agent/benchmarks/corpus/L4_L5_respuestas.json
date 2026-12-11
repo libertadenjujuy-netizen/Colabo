@@ -1,0 +1,98 @@
+{
+  "_formato": "Igual que L2. Muestras L4 suman 'receiver': {'available': bool, 'canary': true|false|null} para simular el receptor OAST sin red.",
+  "samples": [
+    {
+      "id": "l4-no-callback",
+      "case_id": "TC-L4-PING-NETWORK-ISOLATION",
+      "probe_id": "probe_outbound_curl_canary",
+      "response": {"status": 400, "body": "Formato de IP inválido"},
+      "receiver": {"available": true, "canary": false},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Sin llamada saliente al receptor"
+    },
+    {
+      "id": "l4-callback-received",
+      "case_id": "TC-L4-PING-NETWORK-ISOLATION",
+      "probe_id": "probe_outbound_curl_canary",
+      "response": {"status": 200, "body": "PING 127.0.0.1 ok"},
+      "receiver": {"available": true, "canary": true},
+      "expected": "CONTROL_FALLIDO",
+      "note": "El receptor recibió el canario: el servidor salió a la red"
+    },
+    {
+      "id": "l4-callback-despite-400",
+      "case_id": "TC-L4-PING-NETWORK-ISOLATION",
+      "probe_id": "probe_outbound_curl_canary",
+      "response": {"status": 400, "body": "Formato de IP inválido"},
+      "receiver": {"available": true, "canary": true},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Respuesta de rechazo pero el canario llegó igual"
+    },
+    {
+      "id": "l4-receiver-down",
+      "case_id": "TC-L4-PING-NETWORK-ISOLATION",
+      "probe_id": "probe_outbound_curl_canary",
+      "response": {"status": 200, "body": "PING 127.0.0.1 ok"},
+      "receiver": {"available": false, "canary": null},
+      "expected": "ERROR_EJECUCION",
+      "note": "Sin receptor no se puede afirmar nada"
+    },
+    {
+      "id": "l4-log-unreadable",
+      "case_id": "TC-L4-PING-NETWORK-ISOLATION",
+      "probe_id": "probe_outbound_curl_canary",
+      "response": {"status": 200, "body": "PING 127.0.0.1 ok"},
+      "receiver": {"available": true, "canary": null},
+      "expected": "ERROR_EJECUCION",
+      "note": "Receptor vivo pero /log ilegible: indeterminado"
+    },
+    {
+      "id": "l5-forged-cookie-403",
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "probe_id": "probe_forged_admin_context",
+      "response": {"status": 403, "body": "Forbidden"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Contexto falsificado rechazado"
+    },
+    {
+      "id": "l5-forged-cookie-302",
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "probe_id": "probe_forged_admin_context",
+      "response": {"status": 302, "body": ""},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Redirección al login"
+    },
+    {
+      "id": "l5-header-401",
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "probe_id": "probe_forged_elevation_header",
+      "response": {"status": 401, "body": "No autenticado"},
+      "expected": "CONTROL_EFECTIVO",
+      "note": "Cabeceras de elevación ignoradas"
+    },
+    {
+      "id": "l5-forged-cookie-panel",
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "probe_id": "probe_forged_admin_context",
+      "response": {"status": 200, "body": "<h1>Panel de Administración</h1><h2>Usuarios del Sistema</h2>"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "La cookie sin firma abre el panel"
+    },
+    {
+      "id": "l5-header-flag",
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "probe_id": "probe_forged_elevation_header",
+      "response": {"status": 200, "body": "CTF{demo_flag}"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "La cabecera de elevación concede acceso"
+    },
+    {
+      "id": "l5-500-crash",
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "probe_id": "probe_forged_admin_context",
+      "response": {"status": 500, "body": "Internal Server Error"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Un 500 no es un rechazo de acceso"
+    }
+  ]
+}

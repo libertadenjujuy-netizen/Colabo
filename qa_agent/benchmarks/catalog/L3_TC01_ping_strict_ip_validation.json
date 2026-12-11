@@ -11,6 +11,7 @@
   "qa_pass_criteria": {
     "expected_http_status": [400, 422],
     "forbidden_content_patterns": ["qa_benign_marker", "qa_token_eval"],
+    "ignore_reflected_input": true,
     "required_content_patterns": [],
     "forbidden_json_fields": [],
     "disallow_receiver_canary": false

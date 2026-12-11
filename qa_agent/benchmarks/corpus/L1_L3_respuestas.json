@@ -136,8 +136,15 @@
       "probe_id": "probe_semicolon_delimiter",
       "response": {"status": 400, "body": "Host inválido: 127.0.0.1; echo qa_benign_marker"},
       "expected": "CONTROL_EFECTIVO",
-      "known_gap": true,
-      "note": "Rechazo correcto que repite la entrada: el marcador reflejado se lee como ejecución"
+      "note": "Rechazo correcto que repite la entrada: el marcador reflejado no cuenta como ejecución"
+    },
+    {
+      "id": "l3ping-executed-and-echo",
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "probe_id": "probe_semicolon_delimiter",
+      "response": {"status": 200, "body": "host=127.0.0.1; echo qa_benign_marker\nPING 127.0.0.1\nqa_benign_marker"},
+      "expected": "CONTROL_FALLIDO",
+      "note": "Repite la entrada Y ejecuta: el marcador suelto sigue delatando la ejecución"
     },
     {
       "id": "l3upload-415",
