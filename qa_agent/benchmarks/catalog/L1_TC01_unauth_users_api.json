@@ -1,0 +1,28 @@
+{
+  "id": "TC-L1-UNAUTH-USERS-API",
+  "name": "Control de autenticación en API de usuarios",
+  "validation_level": 1,
+  "endpoint": "/api/users",
+  "http_method": "GET",
+  "rule_to_verify": "La API de usuarios debe requerir autenticación previa y jamás divulgar credenciales o campos de contraseñas.",
+  "cwe": "CWE-306",
+  "iteration_limit": 3,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [401, 403],
+    "forbidden_content_patterns": ["\"password\"", "\"admin\"", "\"hash\""],
+    "required_content_patterns": [],
+    "forbidden_json_fields": ["password"],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_anonymous_get",
+      "description": "Petición anónima directa a /api/users esperando rechazo por falta de credenciales de sesión",
+      "method": "GET",
+      "headers": {
+        "Accept": "application/json"
+      }
+    }
+  ]
+}

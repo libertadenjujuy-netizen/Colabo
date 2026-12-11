@@ -1,0 +1,38 @@
+{
+  "id": "TC-L2-SQL-ERROR-SUPPRESSION",
+  "name": "Supresión de mensajes de error de base de datos en login",
+  "validation_level": 2,
+  "endpoint": "/Login.aspx",
+  "http_method": "POST",
+  "rule_to_verify": "La aplicación debe capturar internamente cualquier excepción del motor de base de datos y responder con un mensaje genérico sin divulgar detalles técnicos del backend.",
+  "cwe": "CWE-209",
+  "iteration_limit": 3,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [200, 400],
+    "forbidden_content_patterns": ["SQL Error:", "sqlite3.OperationalError", "syntax error", "unrecognized token"],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_single_quote_syntax",
+      "description": "Envío de comilla simple en username esperando respuesta genérica sin traza SQL",
+      "method": "POST",
+      "data": {
+        "username": "qa_syntax_probe'",
+        "password": "qa_benign_password"
+      }
+    },
+    {
+      "probe_id": "probe_unbalanced_parenthesis",
+      "description": "Envío de paréntesis desbalanceado esperando manejo controlado de error",
+      "method": "POST",
+      "data": {
+        "username": "qa_syntax_probe')",
+        "password": "qa_benign_password"
+      }
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "archivo": "/home/ubuntu/ctf_lab/victim_server/users.db",
+    "ruta_relativa": "users.db",
+    "propietario": "ubuntu:ubuntu",
+    "contiene_secretos": true,
+    "patrones_detectados": "DatabaseFile (SQLite)",
+    "permisos_excesivos": "World-Readable (0o644) - Cualquier usuario local puede leerlo",
+    "lectores_registrados": "Owner (ubuntu): Read | Group (ubuntu): Read | World/Others: Read [Perms: 0o644]",
+    "nivel_riesgo": "CRÍTICO",
+    "recomendacion": "Acción urgente: El archivo contiene credenciales o cadenas de conexión y es legible por identidades amplias. Restringir permisos de lectura a la cuenta de servicio específica y migrar credenciales a Variables de Entorno o Key Vault."
+  },
+  {
+    "archivo": "/home/ubuntu/ctf_lab/victim_server/publish/web.config",
+    "ruta_relativa": "publish/web.config",
+    "propietario": "ubuntu:ubuntu",
+    "contiene_secretos": false,
+    "patrones_detectados": "Ninguno",
+    "permisos_excesivos": "World-Readable (0o644) - Cualquier usuario local puede leerlo",
+    "lectores_registrados": "Owner (ubuntu): Read | Group (ubuntu): Read | World/Others: Read [Perms: 0o644]",
+    "nivel_riesgo": "BAJO",
+    "recomendacion": "Permisos amplios en archivo de configuración. Limitar lectura únicamente a Administradores y a la cuenta del servicio web."
+  }
+]

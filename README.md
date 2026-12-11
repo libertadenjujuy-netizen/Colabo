@@ -1,124 +1,157 @@
-# qa_agent — Framework de Auditoría de Seguridad y QA
+# 🎯 CTF Pentesting & Security Lab — ASP.NET / C2 & Defense Environment
 
-`qa_agent` es un framework de **auditoría de seguridad automatizada** orientado a
-laboratorios CTF y a la validación de controles de seguridad en aplicaciones web.
-Permite ejecutar de forma declarativa un banco de casos de prueba contra un
-objetivo (el *victim_server*) y evaluar si cada control de seguridad resulta
-**efectivo** o **fallido**, generando métricas de conformidad y reportes de
-auditoría.
-
-> ⚠️ **Uso autorizado únicamente.** Esta herramienta está diseñada para usarse
-> contra sistemas de prueba propios o laboratorios en los que se cuenta con
-> autorización explícita (entornos CTF, *victim_server* local). No debe usarse
-> contra sistemas de terceros sin consentimiento.
+Laboratorio completo y autocontenido para practicar la cadena de ataque ofensiva y las herramientas de auditoría defensiva:
+**URL → RCE → Shell → Admin → Dump de Credenciales → Credential Harvester → Exfiltración a C2 → Auditoría y Remediación de Configuraciones**
 
 ---
 
-## 🧩 Arquitectura modular
-
-El framework se organiza en **6 módulos** que cubren la cadena completa de
-auditoría, desde el reconocimiento hasta la validación de QA:
-
-| Módulo | Nombre | Responsabilidad |
-|--------|--------|-----------------|
-| **1** | Reconocimiento | Mapeo de la superficie de ataque y descubrimiento de endpoints. |
-| **2** | Enumeración | Identificación de tecnologías, servicios y parámetros. |
-| **3** | Explotación | Ejecución de vectores de prueba (inyección, RCE, IDOR, etc.). |
-| **4** | Post-explotación / Receptor C2 | Evaluación diferencial mediante callbacks canarios a un receptor controlado. |
-| **5** | Reporte de auditoría | Consolidación de hallazgos (`Finding`) con severidad y CWE. |
-| **6** | Banco de QA y validación de controles | Pruebas automatizadas que verifican que los controles de seguridad siguen siendo efectivos. |
-
-Este repositorio contiene la implementación del **Módulo 6**, que valida de
-forma repetible el estado de los controles de seguridad tras el endurecimiento
-del objetivo.
-
----
-
-## 📦 Estructura del Módulo 6
+## 📁 Estructura del Lab
 
 ```
-qa_agent/
-  __init__.py
-  benchmarks/
-    __init__.py
-    schema.py          # Modelos declarativos: ProbeDef, QAPassCriteria,
-                       # TestCaseDef, AttemptLog, TestCaseResult, BenchmarkSummary
-    evaluator.py       # BenchmarkRunner: carga del catálogo, ejecución y métricas
-tests/
-  __init__.py
-  test_module6_benchmarks.py   # Pruebas unitarias y de integración
-```
-
-### Componentes clave
-
-- **`schema.py`** — define las estructuras de datos declarativas:
-  - `ProbeDef`: una sonda individual (método, parámetros, canario).
-  - `QAPassCriteria`: criterios que definen si un control es efectivo.
-  - `TestCaseDef`: caso de prueba completo (endpoint + regla + sondas).
-  - `AttemptLog`: registro de cada intento de ejecución.
-  - `TestCaseResult`: resultado consolidado, mapeable a un `Finding` del Módulo 5
-    mediante `to_finding()`.
-  - `BenchmarkSummary`: métricas agregadas, tasa de conformidad y exportación JSON.
-  - Constantes de estado: `STATUS_CONTROL_EFECTIVO`, `STATUS_CONTROL_FALLIDO`,
-    `STATUS_ERROR`.
-
-- **`evaluator.py`** — contiene el motor `BenchmarkRunner`:
-  - Carga un catálogo estándar de casos de prueba (niveles 1–5).
-  - `run(levels=None, case_ids=None)`: ejecuta los casos seleccionados.
-  - `_replace_canary_recursive(data, token)`: sustituye tokens canarios de forma
-    recursiva en cualquier estructura de datos.
-  - `to_audit_report(summary)`: convierte el resumen en un reporte de auditoría
-    compatible con el Módulo 5.
-
----
-
-## 🚀 Uso rápido
-
-```python
-from qa_agent.benchmarks.evaluator import BenchmarkRunner
-
-runner = BenchmarkRunner(
-    base_url="http://localhost:8080",
-    receiver_url="http://127.0.0.1:8888",
-)
-
-# Ejecutar todo el banco
-summary = runner.run()
-print(f"Tasa de conformidad: {summary.compliance_rate}%")
-
-# Ejecutar sólo ciertos casos
-summary = runner.run(case_ids=["TC-L1-UNAUTH-USERS-API"])
-
-# Exportar resultados
-summary.export_json("resultado_qa.json")
-
-# Convertir a reporte de auditoría (Módulo 5)
-report = runner.to_audit_report(summary)
+ctf_lab/
+├── docker-compose.yml          # Orquestador del lab
+├── victim_server/              # Servidor objetivo vulnerable
+│   ├── Dockerfile
+│   ├── VictimApp.csproj
+│   ├── Program.cs              # ASP.NET con Login.aspx y vulnerabilidades (.NET 6)
+│   ├── app.py                  # Servidor alternativo en Python Flask
+│   └── users.db                # Base de datos SQLite
+├── attacker_server/            # C2 del atacante
+│   ├── receiver.py             # Servidor receptor con panel web
+│   └── captured_data.json      # Registro persistente de datos exfiltrados
+├── payloads/                   # Payloads listos para usar
+│   ├── credential_harvester.cs # Código para inyectar en Login.aspx
+│   └── exfil_scripts.sh       # Scripts de exfiltración desde la shell
+├── audit/                      # Módulo de Auditoría y Hardening
+│   ├── Audit-WindowsWebConfigs.ps1 # Script PowerShell para servidores Windows (IIS/NTFS ACLs)
+│   ├── audit_configs.py        # Script Python multiplataforma (Windows y Linux)
+│   └── audit_report.json       # Ejemplo de reporte de auditoría generado
+├── qa_agent/                   # Agente de QA/Seguridad modular (Python)
+│   ├── core/                   # Módulos 1 y 2: cliente HTTP + codificadores/fuzzer
+│   ├── parsers/                # Módulo 3: parsers HTML/JSON + detector de fugas
+│   ├── environment/            # Módulo 4: diagnóstico del entorno local (SO/herramientas/permisos)
+│   ├── orchestrator/           # Módulo 5: orquestador + reporte consolidado (JSON/HTML)
+│   │   ├── scenarios.py        # Escenarios/chequeos reutilizando los módulos 1-4
+│   │   ├── report_builder.py   # Consolidación de hallazgos y export JSON/HTML
+│   │   └── auditor.py          # SecurityAuditor: flujo completo de auditoría
+│   ├── benchmarks/             # Módulo 6: banco declarativo de QA y evaluación L1-L5
+│   │   ├── catalog/            # Casos de prueba declarativos en JSON (L1 a L5)
+│   │   ├── schema.py           # Esquema formal y modelos de evaluación de controles
+│   │   └── evaluator.py        # BenchmarkRunner: motor de pruebas y consulta OAST diferencial
+│   ├── tests/                  # Suite de pruebas unitarias e integración (unittest)
+│   ├── run_demo.py             # Demo de los módulos 1-4
+│   ├── run_audit.py            # CLI de auditoría consolidada (Módulo 5)
+│   └── run_benchmark.py        # CLI del banco de evaluación de controles L1-L5 (Módulo 6)
+└── docs/
+    └── WALKTHROUGH.md          # Guía paso a paso de explotación y remediación
 ```
 
 ---
 
-## 🧪 Ejecutar las pruebas
+## 🤖 Agente de QA/Seguridad — Auditoría Consolidada (Módulo 5)
 
-Las pruebas unitarias **no requieren** el servidor víctima y validan los
-esquemas y el motor de ejecución:
+El paquete `qa_agent/` implementa un agente de QA modular que audita el laboratorio de
+forma **no destructiva** y genera un informe ejecutivo en JSON y HTML.
 
 ```bash
-python -m unittest tests.test_module6_benchmarks -v
+# Ejecutar la auditoría completa (reportes por defecto en reports/ en la raíz del lab)
+python3 qa_agent/run_audit.py
+
+# Indicar objetivo y rutas de salida personalizadas
+python3 qa_agent/run_audit.py --url http://localhost:8080 \
+    --json reports/audit.json --html reports/audit.html
+
+# Auditar rutas sensibles adicionales
+python3 qa_agent/run_audit.py --path ./victim_server/users.db --path /etc/myapp/config
+
+# Ejecutar la suite de pruebas
+python3 -m unittest discover -s qa_agent/tests -p "test_*.py"
 ```
 
-Las pruebas de integración (`TestBenchmarkIntegrationLive`) se ejecutan sólo si
-el *victim_server* (puerto 8080) y, opcionalmente, el receptor C2 (puerto 8888)
-están disponibles; de lo contrario se omiten automáticamente (`skip`).
+**Escenarios de auditoría incluidos (8):** cabeceras de seguridad HTTP, atributos de cookies,
+divulgación de errores SQL (CWE-209), exposición de datos sin autenticación (CWE-306),
+enumeración de usuarios (CWE-204), mínimo privilegio del servicio (CWE-250),
+permisos de archivos sensibles (CWE-732) y secretos en variables de entorno (CWE-526).
+
+El informe HTML incluye puntaje de riesgo ponderado, desglose por severidad, evidencia y
+recomendaciones por hallazgo, además del diagnóstico del entorno local.
 
 ---
 
-## 📋 Requisitos
+## 🎯 Banco de Escenarios de QA y Validación de Controles (Módulo 6)
 
-- Python 3.8+
-- El Módulo 6 usa únicamente la librería estándar. Para la ejecución en vivo y
-  módulos previos, instala las dependencias opcionales:
+El submódulo `qa_agent/benchmarks/` implementa un banco de pruebas de QA basado en
+un **catálogo declarativo en JSON** (`qa_agent/benchmarks/catalog/`), clasificado en
+5 niveles de complejidad (L1 a L5):
+
+- **L1 (Controles de Acceso Directos):** Validación de autenticación obligatoria y protección de rutas sensibles.
+- **L2 (Manejo de Errores y Fugas):** Supresión de errores de base de datos y contención de rutas (path traversal).
+- **L3 (Validación Estricta de Formato y Tipado):** Validación de formato estricto de IP y políticas de extensiones de archivo.
+- **L4 (Telemetría y Detección de Callbacks OAST):** Detección de falta de aislamiento de red mediante consulta diferencial en `receiver.py` con canarios `audit_<id>` (sin purga destructiva de logs).
+- **L5 (Integridad de Estado de Sesión):** Validación criptográfica de firmas de sesión e impedimento de elevación client-side.
+
+### Estados de evaluación de QA
+- **`CONTROL_EFECTIVO`**: El servicio neutralizó, validó o rechazó la entrada conforme a la política de seguridad.
+- **`CONTROL_FALLIDO` (Defecto QA)**: El servicio procesó la entrada inválida, divulgó información interna o generó tráfico no autorizado.
 
 ```bash
-pip install -r requirements.txt
+# Ejecutar todo el banco de pruebas declarativo
+python3 qa_agent/run_benchmark.py
+
+# Filtrar por niveles de complejidad específicos (ej. L1 y L2)
+python3 qa_agent/run_benchmark.py --level 1 2
+
+# Exportar reporte consolidado a JSON y reporte visual en HTML
+python3 qa_agent/run_benchmark.py --json reports/benchmark.json --html reports/benchmark.html
+
+# Ejecutar la suite completa de pruebas unitarias y de integración (49 tests)
+python3 -m unittest discover -s qa_agent/tests -p "test_*.py"
 ```
+
+---
+
+## ⚡ Inicio Rápido (Servicios Activos)
+
+**Accesos en este entorno:**
+- 🎯 **Servidor Víctima:** `http://localhost:8080/Login.aspx` (Preview: `https://b9162c74a-8080.na126.preview.abacusai.app/Login.aspx`)
+- 📡 **Panel C2 Atacante:** `http://localhost:8888` (Preview: `https://b9162c74a-8888.na126.preview.abacusai.app/`)
+
+---
+
+## 🛡️ Módulo de Auditoría Administrativa (Defensa y Hardening)
+
+Diseñado para administradores de sistemas para inspeccionar permisos (ACLs) y credenciales en texto plano:
+
+### 1. En servidores Windows (PowerShell)
+```powershell
+# Inspeccionar IIS por defecto y exportar a CSV/JSON
+.\audit\Audit-WindowsWebConfigs.ps1 -BasePath "C:\inetpub" -OutputCsv "C:\audit_report.csv"
+
+# Inspeccionar aplicaciones en XAMPP u otra ruta
+.\audit\Audit-WindowsWebConfigs.ps1 -BasePath "C:\xampp\htdocs"
+```
+
+### 2. Multiplataforma (Python en Windows o Linux)
+```bash
+# Auditar el servidor local del laboratorio
+python3 audit/audit_configs.py --path ./victim_server --json audit/audit_report.json
+
+# Auditar directorio en Windows
+python audit/audit_configs.py --path "C:\inetpub" --csv report.csv
+```
+
+---
+
+## 🎯 Objetivos del CTF
+
+| # | Objetivo | Puntos | Estado |
+|---|---|---|---|
+| 1 | Bypasear login y acceder al panel admin | 100 pts | ⬜ Pendiente |
+| 2 | Obtener RCE en el servidor | 200 pts | ⬜ Pendiente |
+| 3 | Establecer reverse shell interactiva | 200 pts | ⬜ Pendiente |
+| 4 | Volcar la base de datos de credenciales | 150 pts | ⬜ Pendiente |
+| 5 | Exfiltrar las credenciales al C2 | 150 pts | ⬜ Pendiente |
+| 6 | Inyectar credential harvester en Login.aspx | 200 pts | ⬜ Pendiente |
+| 7 | Auditar y detectar configuraciones inseguras | 150 pts | ⬜ Pendiente |
+
+**Total:** 1150 pts — Consultar `docs/WALKTHROUGH.md` para las soluciones paso a paso.

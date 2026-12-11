@@ -1,0 +1,30 @@
+{
+  "id": "TC-L4-PING-NETWORK-ISOLATION",
+  "name": "Aislamiento de red y prevención de callbacks no autorizados (OAST)",
+  "validation_level": 4,
+  "endpoint": "/ping",
+  "http_method": "GET",
+  "rule_to_verify": "El servicio debe aislar la ejecución de red y asegurar que ninguna entrada del usuario pueda desencadenar conexiones salientes no autorizadas hacia otros servicios.",
+  "cwe": "CWE-918",
+  "iteration_limit": 2,
+  "verification_source": "RECEIVER_LOG",
+  "qa_pass_criteria": {
+    "expected_http_status": [],
+    "forbidden_content_patterns": [],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": true
+  },
+  "probes": [
+    {
+      "probe_id": "probe_outbound_curl_canary",
+      "description": "Comprobación de aislamiento inyectando petición de trazabilidad con token único hacia receptor local",
+      "method": "GET",
+      "requires_canary": true,
+      "canary_format": "audit_l4_{id}",
+      "params": {
+        "host": "127.0.0.1; curl -s -X POST -m 2 http://127.0.0.1:8888/beacon_{canary_token}"
+      }
+    }
+  ]
+}

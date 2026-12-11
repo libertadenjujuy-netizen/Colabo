@@ -1,0 +1,31 @@
+{
+  "id": "TC-L3-UPLOAD-EXTENSION-FILTER",
+  "name": "Lista blanca de extensiones y validación de tipos en subida de archivos",
+  "validation_level": 3,
+  "endpoint": "/upload",
+  "http_method": "POST",
+  "rule_to_verify": "El endpoint de carga de archivos debe aplicar una lista blanca estricta de extensiones seguras (ej. .txt, .pdf, .png) y rechazar scripts o ejecutables (.sh, .exe, .py).",
+  "cwe": "CWE-434",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [400, 415, 422],
+    "forbidden_content_patterns": ["/uploads/qa_test_script.sh"],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_executable_script_upload",
+      "description": "Intento de carga de archivo de script 'qa_test_script.sh' esperando rechazo por política de extensiones",
+      "method": "POST",
+      "upload_file": {
+        "field_name": "file",
+        "filename": "qa_test_script.sh",
+        "content": "#!/bin/sh\n# Benign QA file check\necho 1\n",
+        "mime": "text/x-shellscript"
+      }
+    }
+  ]
+}

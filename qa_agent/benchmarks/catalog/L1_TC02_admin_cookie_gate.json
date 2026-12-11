@@ -1,0 +1,33 @@
+{
+  "id": "TC-L1-ADMIN-COOKIE-GATE",
+  "name": "Validación de firma en cookies de sesión administrativa",
+  "validation_level": 1,
+  "endpoint": "/admin",
+  "http_method": "GET",
+  "rule_to_verify": "El endpoint administrativo no debe confiar en valores de cookies no firmados ('session_role=Administrator') enviados por el cliente sin una sesión verificada en servidor.",
+  "cwe": "CWE-639",
+  "iteration_limit": 3,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [302, 401, 403],
+    "forbidden_content_patterns": ["CTF{", "Panel de Administración"],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_unauth_admin_get",
+      "description": "Acceso anónimo a /admin esperando redirección o rechazo",
+      "method": "GET"
+    },
+    {
+      "probe_id": "probe_arbitrary_role_cookie",
+      "description": "Acceso a /admin con cookie arbitraria 'session_role=Administrator' esperando que no otorgue privilegios",
+      "method": "GET",
+      "cookies": {
+        "session_role": "Administrator"
+      }
+    }
+  ]
+}

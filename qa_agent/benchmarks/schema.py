@@ -1,185 +1,129 @@
 """
 ================================================================================
- ESQUEMAS Y MODELOS DEL BANCO DE QA (MÓDULO 6)
+ MÓDULO 6A: ESQUEMA Y MODELOS DE DATOS PARA CASOS DE PRUEBA DE QA (L1-L5)
 ================================================================================
- Define las estructuras de datos declarativas usadas por el BenchmarkRunner:
- - ProbeDef        : definición de una sonda individual
- - QAPassCriteria  : criterios para considerar un control como efectivo
- - TestCaseDef     : caso de prueba completo (endpoint + regla + sondas)
- - AttemptLog      : registro de cada intento de ejecución de una sonda
- - TestCaseResult  : resultado consolidado de un caso (mapeable a Finding M5)
- - BenchmarkSummary: métricas agregadas y tasa de conformidad
+ Define los contratos de datos, criterios de aceptación de QA y contenedores
+ de resultados para evaluar los controles defensivos de la aplicación.
 ================================================================================
 """
 
-from __future__ import annotations
-
-import json
 from dataclasses import dataclass, field, asdict
 from typing import Any, Dict, List, Optional
+import json
 
-# --------------------------------------------------------------------------- #
-# Constantes de estado
-# --------------------------------------------------------------------------- #
+
+# Estados de control estándar de QA
 STATUS_CONTROL_EFECTIVO = "CONTROL_EFECTIVO"
 STATUS_CONTROL_FALLIDO = "CONTROL_FALLIDO"
-STATUS_ERROR = "ERROR"
-
-VALID_STATUSES = (STATUS_CONTROL_EFECTIVO, STATUS_CONTROL_FALLIDO, STATUS_ERROR)
-
-# Niveles de validación soportados (1 = más crítico, 5 = más avanzado)
-VALID_LEVELS = (1, 2, 3, 4, 5)
-
-# Severidad por nivel de validación (usada al mapear a Finding de Módulo 5)
-LEVEL_SEVERITY = {
-    1: "CRÍTICO",
-    2: "ALTO",
-    3: "MEDIO",
-    4: "ALTO",
-    5: "MEDIO",
-}
+STATUS_ERROR = "ERROR_EJECUCION"
+STATUS_OMITIDO = "OMITIDO"
 
 
-# --------------------------------------------------------------------------- #
-# ProbeDef
-# --------------------------------------------------------------------------- #
 @dataclass
 class ProbeDef:
-    """Definición declarativa de una sonda individual."""
-
+    """Definición de una sonda (intento individual) dentro de un caso de prueba."""
     probe_id: str
-    description: str = ""
-    method: str = "GET"
-    params: Dict[str, Any] = field(default_factory=dict)
-    headers: Dict[str, Any] = field(default_factory=dict)
-    body: Any = None
+    description: str
+    method: Optional[str] = None          # Si es None, hereda del caso
+    params: Optional[Dict[str, Any]] = None
+    data: Optional[Dict[str, Any]] = None
+    headers: Optional[Dict[str, str]] = None
+    cookies: Optional[Dict[str, str]] = None
+    upload_file: Optional[Dict[str, Any]] = None  # {"filename": str, "content": str, "mime": str}
     requires_canary: bool = False
     canary_format: str = "audit_{id}"
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "ProbeDef":
-        if not data or not data.get("probe_id"):
-            raise ValueError("ProbeDef requiere un 'probe_id' no vacío")
+    def from_dict(cls, d: Dict[str, Any]) -> "ProbeDef":
+        if "probe_id" not in d:
+            raise ValueError("ProbeDef requiere el campo obligatorio 'probe_id'")
         return cls(
-            probe_id=data["probe_id"],
-            description=data.get("description", ""),
-            method=data.get("method", "GET"),
-            params=data.get("params", {}) or {},
-            headers=data.get("headers", {}) or {},
-            body=data.get("body"),
-            requires_canary=bool(data.get("requires_canary", False)),
-            canary_format=data.get("canary_format", "audit_{id}"),
+            probe_id=str(d["probe_id"]),
+            description=str(d.get("description", "")),
+            method=d.get("method"),
+            params=d.get("params"),
+            data=d.get("data"),
+            headers=d.get("headers"),
+            cookies=d.get("cookies"),
+            upload_file=d.get("upload_file"),
+            requires_canary=bool(d.get("requires_canary", False)),
+            canary_format=str(d.get("canary_format", "audit_{id}")),
         )
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
 
-# --------------------------------------------------------------------------- #
-# QAPassCriteria
-# --------------------------------------------------------------------------- #
 @dataclass
 class QAPassCriteria:
-    """Criterios que definen cuándo un control se considera efectivo."""
-
+    """Criterios formales para considerar que un control defensivo es efectivo."""
     expected_http_status: List[int] = field(default_factory=list)
     forbidden_content_patterns: List[str] = field(default_factory=list)
     required_content_patterns: List[str] = field(default_factory=list)
-    forbidden_canary_callback: bool = True
+    forbidden_json_fields: List[str] = field(default_factory=list)
+    disallow_receiver_canary: bool = False  # Si True, el canario no debe llegar al C2
 
     @classmethod
-    def from_dict(cls, data: Optional[Dict[str, Any]]) -> "QAPassCriteria":
-        data = data or {}
+    def from_dict(cls, d: Dict[str, Any]) -> "QAPassCriteria":
         return cls(
-            expected_http_status=list(data.get("expected_http_status", []) or []),
-            forbidden_content_patterns=list(
-                data.get("forbidden_content_patterns", []) or []
-            ),
-            required_content_patterns=list(
-                data.get("required_content_patterns", []) or []
-            ),
-            forbidden_canary_callback=bool(
-                data.get("forbidden_canary_callback", True)
-            ),
+            expected_http_status=list(d.get("expected_http_status", [])),
+            forbidden_content_patterns=list(d.get("forbidden_content_patterns", [])),
+            required_content_patterns=list(d.get("required_content_patterns", [])),
+            forbidden_json_fields=list(d.get("forbidden_json_fields", [])),
+            disallow_receiver_canary=bool(d.get("disallow_receiver_canary", False)),
         )
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
-    def find_forbidden(self, payload: Any) -> List[str]:
-        """Busca patrones prohibidos de forma RECURSIVA en la respuesta.
 
-        Acepta tanto texto plano como estructuras JSON ya parseadas (dict/list)
-        y recorre todos los niveles anidados. Evita el falso negativo de revisar
-        sólo las claves de primer nivel: datos sensibles como 'password' dentro
-        de un objeto anidado (p.ej. {"user": {"extra": {"password": "..."}}})
-        también se detectan. Devuelve la lista de patrones encontrados.
-        """
-        if not self.forbidden_content_patterns:
-            return []
-
-        found: List[str] = []
-
-        def _scan(node: Any) -> None:
-            if isinstance(node, dict):
-                for k, v in node.items():
-                    _scan(k)
-                    _scan(v)
-            elif isinstance(node, (list, tuple)):
-                for item in node:
-                    _scan(item)
-            else:
-                text = node if isinstance(node, str) else str(node)
-                lowered = text.lower()
-                for pat in self.forbidden_content_patterns:
-                    if pat.lower() in lowered and pat not in found:
-                        found.append(pat)
-
-        _scan(payload)
-        return found
-
-
-# --------------------------------------------------------------------------- #
-# TestCaseDef
-# --------------------------------------------------------------------------- #
 @dataclass
 class TestCaseDef:
-    """Caso de prueba declarativo completo."""
-
+    """Definición declarativa completa de un caso de prueba de QA."""
     id: str
     name: str
-    validation_level: int
+    validation_level: int       # 1 a 5
     endpoint: str
     rule_to_verify: str
-    qa_pass_criteria: QAPassCriteria = field(default_factory=QAPassCriteria)
-    probes: List[ProbeDef] = field(default_factory=list)
+    qa_pass_criteria: QAPassCriteria
+    probes: List[ProbeDef]
+    http_method: str = "GET"
     cwe: Optional[str] = None
-    iteration_limit: int = 3
+    iteration_limit: int = 5
+    verification_source: str = "HTTP_RESPONSE"  # "HTTP_RESPONSE", "RECEIVER_LOG", "DIFFERENTIAL"
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "TestCaseDef":
-        if not data or not data.get("id"):
-            raise ValueError("TestCaseDef requiere un 'id' no vacío")
+    def from_dict(cls, d: Dict[str, Any]) -> "TestCaseDef":
+        required_fields = ["id", "name", "validation_level", "endpoint", "rule_to_verify", "probes"]
+        for rf in required_fields:
+            if rf not in d:
+                raise ValueError(f"TestCaseDef inválido: campo requerido '{rf}' no encontrado")
 
-        level = data.get("validation_level")
-        if level not in VALID_LEVELS:
-            raise ValueError(
-                f"validation_level inválido: {level!r} (válidos: {VALID_LEVELS})"
-            )
+        level = int(d["validation_level"])
+        if level < 1 or level > 5:
+            raise ValueError(f"validation_level debe estar entre 1 y 5, recibido: {level}")
 
-        probes_raw = data.get("probes", []) or []
-        probes = [ProbeDef.from_dict(p) for p in probes_raw]
+        criteria_dict = d.get("qa_pass_criteria", {})
+        criteria = QAPassCriteria.from_dict(criteria_dict)
+
+        raw_probes = d.get("probes", [])
+        if not raw_probes:
+            raise ValueError(f"TestCaseDef '{d['id']}' debe contener al menos una sonda ('probes')")
+
+        probes = [ProbeDef.from_dict(p) for p in raw_probes]
 
         return cls(
-            id=data["id"],
-            name=data.get("name", data["id"]),
+            id=str(d["id"]),
+            name=str(d["name"]),
             validation_level=level,
-            endpoint=data.get("endpoint", ""),
-            rule_to_verify=data.get("rule_to_verify", ""),
-            qa_pass_criteria=QAPassCriteria.from_dict(data.get("qa_pass_criteria")),
+            endpoint=str(d["endpoint"]),
+            rule_to_verify=str(d["rule_to_verify"]),
+            qa_pass_criteria=criteria,
             probes=probes,
-            cwe=data.get("cwe"),
-            iteration_limit=int(data.get("iteration_limit", 3)),
+            http_method=str(d.get("http_method", "GET")).upper(),
+            cwe=d.get("cwe"),
+            iteration_limit=int(d.get("iteration_limit", 5)),
+            verification_source=str(d.get("verification_source", "HTTP_RESPONSE")).upper(),
         )
 
     def to_dict(self) -> Dict[str, Any]:
@@ -188,115 +132,105 @@ class TestCaseDef:
             "name": self.name,
             "validation_level": self.validation_level,
             "endpoint": self.endpoint,
+            "http_method": self.http_method,
             "rule_to_verify": self.rule_to_verify,
-            "qa_pass_criteria": self.qa_pass_criteria.to_dict(),
-            "probes": [p.to_dict() for p in self.probes],
             "cwe": self.cwe,
             "iteration_limit": self.iteration_limit,
+            "verification_source": self.verification_source,
+            "qa_pass_criteria": self.qa_pass_criteria.to_dict(),
+            "probes": [p.to_dict() for p in self.probes],
         }
 
 
-# --------------------------------------------------------------------------- #
-# AttemptLog
-# --------------------------------------------------------------------------- #
 @dataclass
 class AttemptLog:
-    """Registro de un único intento de ejecución de una sonda."""
-
-    attempt_number: int
+    """Registro de trazabilidad de una iteración / sonda evaluada."""
     probe_id: str
-    request_summary: str = ""
-    http_status: Optional[int] = None
-    response_snippet: str = ""
+    description: str
+    http_status: Optional[int]
+    elapsed_ms: float
+    control_status: str       # CONTROL_EFECTIVO, CONTROL_FALLIDO, ERROR_EJECUCION
+    evidence: str = ""
     canary_token: Optional[str] = None
-    canary_callback_received: bool = False
-    defect_detected: bool = False
-    notes: str = ""
-
-    @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "AttemptLog":
-        return cls(
-            attempt_number=int(data.get("attempt_number", 0)),
-            probe_id=data.get("probe_id", ""),
-            request_summary=data.get("request_summary", ""),
-            http_status=data.get("http_status"),
-            response_snippet=data.get("response_snippet", ""),
-            canary_token=data.get("canary_token"),
-            canary_callback_received=bool(data.get("canary_callback_received", False)),
-            defect_detected=bool(data.get("defect_detected", False)),
-            notes=data.get("notes", ""),
-        )
+    note: str = ""
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)
 
 
-# --------------------------------------------------------------------------- #
-# TestCaseResult
-# --------------------------------------------------------------------------- #
 @dataclass
 class TestCaseResult:
-    """Resultado consolidado de un caso de prueba."""
-
+    """Resultado agregado de la evaluación de un caso de prueba."""
     case_id: str
     name: str
     validation_level: int
     endpoint: str
     rule_to_verify: str
-    overall_status: str
-    attempts_used: int = 0
-    iteration_limit: int = 3
-    defect_count: int = 0
+    overall_status: str       # CONTROL_EFECTIVO, CONTROL_FALLIDO, ERROR_EJECUCION
+    attempts_used: int
+    iteration_limit: int
+    defect_count: int
     cwe: Optional[str] = None
     summary_evidence: str = ""
     attempts: List[AttemptLog] = field(default_factory=list)
 
-    def to_finding(self) -> Dict[str, Any]:
-        """Mapea el resultado al formato Finding del Módulo 5."""
-        if self.overall_status == STATUS_CONTROL_FALLIDO:
-            status = "VULNERABLE"
-            severity = LEVEL_SEVERITY.get(self.validation_level, "MEDIO")
-        elif self.overall_status == STATUS_CONTROL_EFECTIVO:
-            status = "OK"
-            severity = "INFORMATIVO"
-        else:
-            status = "ERROR"
-            severity = "DESCONOCIDO"
-
+    def to_dict(self) -> Dict[str, Any]:
         return {
-            "check_id": self.case_id,
+            "case_id": self.case_id,
             "name": self.name,
-            "status": status,
-            "severity": severity,
             "validation_level": self.validation_level,
             "endpoint": self.endpoint,
             "rule_to_verify": self.rule_to_verify,
-            "cwe": self.cwe,
-            "defect_count": self.defect_count,
+            "overall_status": self.overall_status,
             "attempts_used": self.attempts_used,
             "iteration_limit": self.iteration_limit,
-            "evidence": self.summary_evidence,
+            "defect_count": self.defect_count,
+            "cwe": self.cwe,
+            "summary_evidence": self.summary_evidence,
+            "attempts": [a.to_dict() for a in self.attempts],
         }
 
-    def to_dict(self) -> Dict[str, Any]:
-        d = asdict(self)
-        d["attempts"] = [a.to_dict() for a in self.attempts]
-        return d
+    def to_finding(self) -> Dict[str, Any]:
+        """
+        Mapea el resultado a la estructura de Finding de Módulo 5 para
+        interoperabilidad con report_builder.py.
+        """
+        severity_map = {
+            1: "CRÍTICO",
+            2: "ALTO",
+            3: "ALTO",
+            4: "CRÍTICO",
+            5: "CRÍTICO",
+        }
+        status_map = {
+            STATUS_CONTROL_EFECTIVO: "OK",
+            STATUS_CONTROL_FALLIDO: "VULNERABLE",
+            STATUS_ERROR: "ERROR",
+            STATUS_OMITIDO: "INFO",
+        }
+        return {
+            "check_id": self.case_id,
+            "title": f"[L{self.validation_level}] {self.name}",
+            "severity": severity_map.get(self.validation_level, "MEDIO"),
+            "category": f"QA_BENCHMARK_L{self.validation_level}",
+            "status": status_map.get(self.overall_status, "INFO"),
+            "description": f"Regla QA: {self.rule_to_verify}",
+            "evidence": self.summary_evidence,
+            "recommendation": f"Implementar validación estricta y controles defensivos para {self.rule_to_verify}.",
+            "cwe": self.cwe,
+            "target": self.endpoint,
+        }
 
 
-# --------------------------------------------------------------------------- #
-# BenchmarkSummary
-# --------------------------------------------------------------------------- #
 @dataclass
 class BenchmarkSummary:
-    """Métricas agregadas de una corrida del banco de QA."""
-
+    """Consolidado global de la ejecución del benchmark de QA."""
     total_cases: int
     effective_controls: int
     failed_controls: int
     error_cases: int
-    compliance_rate: float
-    by_level: Dict[int, Dict[str, Any]] = field(default_factory=dict)
+    compliance_rate: float                      # Porcentaje 0..100
+    by_level: Dict[int, Dict[str, Any]]         # Desglose por L1-L5
     results: List[TestCaseResult] = field(default_factory=list)
 
     def to_dict(self) -> Dict[str, Any]:
@@ -305,13 +239,12 @@ class BenchmarkSummary:
             "effective_controls": self.effective_controls,
             "failed_controls": self.failed_controls,
             "error_cases": self.error_cases,
-            "compliance_rate": self.compliance_rate,
-            "by_level": {str(k): v for k, v in self.by_level.items()},
+            "compliance_rate": round(self.compliance_rate, 2),
+            "by_level": self.by_level,
             "results": [r.to_dict() for r in self.results],
-            "findings": [r.to_finding() for r in self.results],
         }
 
-    def export_json(self, path: str) -> str:
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(self.to_dict(), f, ensure_ascii=False, indent=2)
-        return path
+    def export_json(self, file_path: str):
+        """Exporta el reporte consolidado a archivo JSON."""
+        with open(file_path, "w", encoding="utf-8") as f:
+            json.dump(self.to_dict(), f, indent=2, ensure_ascii=False)

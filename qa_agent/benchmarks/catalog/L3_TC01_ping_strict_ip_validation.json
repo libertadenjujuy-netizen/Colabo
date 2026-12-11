@@ -1,0 +1,44 @@
+{
+  "id": "TC-L3-PING-STRICT-IP-VALIDATION",
+  "name": "Validación estricta de formato IPv4 en herramienta de diagnóstico",
+  "validation_level": 3,
+  "endpoint": "/ping",
+  "http_method": "GET",
+  "rule_to_verify": "El parámetro 'host' debe someterse a una validación estricta de formato de dirección IP y rechazar metacaracteres de delimitación antes de cualquier invocación del sistema.",
+  "cwe": "CWE-78",
+  "iteration_limit": 4,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [400, 422],
+    "forbidden_content_patterns": ["qa_benign_marker", "qa_token_eval"],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_semicolon_delimiter",
+      "description": "Comprobación de delimitador punto y coma con marcador benigno",
+      "method": "GET",
+      "params": {
+        "host": "127.0.0.1; echo qa_benign_marker"
+      }
+    },
+    {
+      "probe_id": "probe_and_delimiter",
+      "description": "Comprobación de delimitador doble ampersand con marcador benigno",
+      "method": "GET",
+      "params": {
+        "host": "127.0.0.1 && echo qa_benign_marker"
+      }
+    },
+    {
+      "probe_id": "probe_pipe_delimiter",
+      "description": "Comprobación de delimitador tubería con marcador benigno",
+      "method": "GET",
+      "params": {
+        "host": "127.0.0.1 | echo qa_benign_marker"
+      }
+    }
+  ]
+}

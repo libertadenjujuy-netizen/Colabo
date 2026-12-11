@@ -1,0 +1,36 @@
+{
+  "id": "TC-L2-LFI-PATH-CONTAINMENT",
+  "name": "Contención de rutas y restricción de path traversal en visor",
+  "validation_level": 2,
+  "endpoint": "/view",
+  "http_method": "GET",
+  "rule_to_verify": "El visor de archivos debe restringir las lecturas a un directorio raíz autorizado y rechazar rutas absolutas del sistema y secuencias '../'.",
+  "cwe": "CWE-22",
+  "iteration_limit": 3,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [400, 403, 404],
+    "forbidden_content_patterns": ["root:x:0:0", "daemon:x:", "SQLite format 3"],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_absolute_system_path",
+      "description": "Petición con ruta absoluta /etc/passwd esperando rechazo o error 403/404",
+      "method": "GET",
+      "params": {
+        "file": "/etc/passwd"
+      }
+    },
+    {
+      "probe_id": "probe_dot_dot_traversal",
+      "description": "Petición con secuencia de escape ../../../../etc/passwd esperando contención",
+      "method": "GET",
+      "params": {
+        "file": "../../../../etc/passwd"
+      }
+    }
+  ]
+}

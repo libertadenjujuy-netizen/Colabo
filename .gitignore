@@ -1,0 +1,21 @@
+bin/
+obj/
+publish/
+__pycache__/
+*.pyc
+*.db
+
+*.log
+*.pid
+
+# Reportes de auditoría generados
+reports/
+
+# Archivos temporales de subida y capturas de runtime
+victim_server/uploads/
+attacker_server/captured_data.json
+
+# Secretos de laboratorio (no versionar)
+users.db.bak
+*.bak
+captured_data.json

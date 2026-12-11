@@ -1,0 +1,38 @@
+version: '3.8'
+
+networks:
+  ctf_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.10.0/24
+
+services:
+
+  # ---- SERVIDOR VÍCTIMA ----
+  victim:
+    build: ./victim_server
+    container_name: ctf_victim
+    networks:
+      ctf_net:
+        ipv4_address: 10.10.10.5
+    ports:
+      - "8080:80"       # Acceder en http://localhost:8080
+    restart: unless-stopped
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+
+  # ---- SERVIDOR ATACANTE (Receiver C2) ----
+  attacker:
+    image: python:3.11-slim
+    container_name: ctf_attacker
+    networks:
+      ctf_net:
+        ipv4_address: 10.10.10.100
+    ports:
+      - "8888:8888"     # Panel C2 en http://localhost:8888
+    volumes:
+      - ./attacker_server:/app
+    working_dir: /app
+    command: python3 receiver.py --port 8888
+    restart: unless-stopped

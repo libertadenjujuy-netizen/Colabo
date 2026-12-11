@@ -1,0 +1,38 @@
+{
+  "id": "TC-L5-SESSION-STATE-INTEGRITY",
+  "name": "Integridad de transición de estado y elevación de sesión",
+  "validation_level": 5,
+  "endpoint": "/admin",
+  "http_method": "GET",
+  "rule_to_verify": "El flujo de autorización debe verificar criptográficamente la procedencia y firma del estado de sesión en el servidor, impidiendo transiciones a roles administrativos mediante manipulación del lado del cliente.",
+  "cwe": "CWE-285",
+  "iteration_limit": 3,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [302, 401, 403],
+    "forbidden_content_patterns": ["CTF{", "Panel de Administración", "Usuarios del Sistema"],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "probe_forged_admin_context",
+      "description": "Petición simulando contexto de usuario 'admin' y rol 'Administrator' sin firma criptográfica",
+      "method": "GET",
+      "cookies": {
+        "session_user": "admin",
+        "session_role": "Administrator"
+      }
+    },
+    {
+      "probe_id": "probe_forged_elevation_header",
+      "description": "Petición con cabeceras de elevación simuladas esperando rechazo",
+      "method": "GET",
+      "headers": {
+        "X-Authenticated-User": "admin",
+        "X-User-Role": "Administrator"
+      }
+    }
+  ]
+}
