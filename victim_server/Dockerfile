@@ -9,7 +9,7 @@ COPY . .
 RUN dotnet publish "VictimApp.csproj" -c Release -o /app/publish /p:UseAppHost=false
 
 # Runtime stage
-FROM mcr.microsoft.com/dotnet/aspnet:6.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:6.0-bookworm-slim AS runtime
 
 # Instalar herramientas adicionales para simular servidor real
 RUN apt-get update && apt-get install -y \
