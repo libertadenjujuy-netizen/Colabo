@@ -1,0 +1,167 @@
+[
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\api\\appsettings.json",
+    "TamañoBytes": 28,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": false,
+    "PatronesDetectados": "",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "INFO",
+    "Recomendacion": "Permisos adecuados y sin patrones de credenciales detectados."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\api\\appsettings.Production.json",
+    "TamañoBytes": 87,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "ApiKey_Or_Secret; ConnectionString",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "MEDIO",
+    "Recomendacion": "El archivo contiene secretos pero las ACL están restringidas. Se recomienda cifrar la sección (ej. aspnet_regiis -pe) o usar variables de entorno del Application Pool."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\api\\secrets.json",
+    "TamañoBytes": 97,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "ApiKey_Or_Secret",
+    "PermisosExcesivos": "BUILTIN\\Users (Read, Synchronize)",
+    "LectoresRegistrados": "BUILTIN\\Users [Read, Synchronize] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "CRÍTICO",
+    "Recomendacion": "El archivo contiene cadenas/claves sensibles y permite lectura a identidades no restringidas (BUILTIN\\Users (Read, Synchronize)). Restringir permisos con icacls y migrar a variables de entorno o Key Vault."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\etl\\connections.json",
+    "TamañoBytes": 33,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": false,
+    "PatronesDetectados": "ReadError_FileLocked",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "INFO",
+    "Recomendacion": "Permisos adecuados y sin patrones de credenciales detectados."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\legacy\\app.config",
+    "TamañoBytes": 73,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "PlainTextPassword",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "MEDIO",
+    "Recomendacion": "El archivo contiene secretos pero las ACL están restringidas. Se recomienda cifrar la sección (ej. aspnet_regiis -pe) o usar variables de entorno del Application Pool."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\legacy\\php.ini",
+    "TamañoBytes": 18,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": false,
+    "PatronesDetectados": "",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "INFO",
+    "Recomendacion": "Permisos adecuados y sin patrones de credenciales detectados."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\nodeapp\\.env",
+    "TamañoBytes": 97,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "ConnectionString; DatabasePassword; ApiKey_Or_Secret",
+    "PermisosExcesivos": "BUILTIN\\Users (Modify, Synchronize)",
+    "LectoresRegistrados": "BUILTIN\\Users [Modify, Synchronize] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "CRÍTICO",
+    "Recomendacion": "El archivo contiene cadenas/claves sensibles y permite lectura a identidades no restringidas (BUILTIN\\Users (Modify, Synchronize)). Restringir permisos con icacls y migrar a variables de entorno o Key Vault."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\apps\\nodeapp\\.env.staging",
+    "TamañoBytes": 23,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "DatabasePassword",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "MEDIO",
+    "Recomendacion": "El archivo contiene secretos pero las ACL están restringidas. Se recomienda cifrar la sección (ej. aspnet_regiis -pe) o usar variables de entorno del Application Pool."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\wwwroot\\sitio1\\web.config",
+    "TamañoBytes": 169,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "DatabasePassword; ConnectionString",
+    "PermisosExcesivos": "Everyone (Read, Synchronize)",
+    "LectoresRegistrados": "Everyone [Read, Synchronize] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "CRÍTICO",
+    "Recomendacion": "El archivo contiene cadenas/claves sensibles y permite lectura a identidades no restringidas (Everyone (Read, Synchronize)). Restringir permisos con icacls y migrar a variables de entorno o Key Vault."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\inetpub\\wwwroot\\sitio1\\web.Release.config",
+    "TamañoBytes": 31,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": false,
+    "PatronesDetectados": "",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "INFO",
+    "Recomendacion": "Permisos adecuados y sin patrones de credenciales detectados."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\xampp\\htdocs\\app\\config\\database.php",
+    "TamañoBytes": 32,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "DatabasePassword",
+    "PermisosExcesivos": "",
+    "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "MEDIO",
+    "Recomendacion": "El archivo contiene secretos pero las ACL están restringidas. Se recomienda cifrar la sección (ej. aspnet_regiis -pe) o usar variables de entorno del Application Pool."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\xampp\\htdocs\\blog\\wp-config.php",
+    "TamañoBytes": 46,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "DatabasePassword",
+    "PermisosExcesivos": "NT AUTHORITY\\Authenticated Users (Read, Synchronize)",
+    "LectoresRegistrados": "NT AUTHORITY\\Authenticated Users [Read, Synchronize] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "CRÍTICO",
+    "Recomendacion": "El archivo contiene cadenas/claves sensibles y permite lectura a identidades no restringidas (NT AUTHORITY\\Authenticated Users (Read, Synchronize)). Restringir permisos con icacls y migrar a variables de entorno o Key Vault."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\xampp\\htdocs\\drupal\\sites\\default\\settings.php",
+    "TamañoBytes": 24,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": false,
+    "PatronesDetectados": "",
+    "PermisosExcesivos": "BUILTIN\\Guests (Read, Synchronize)",
+    "LectoresRegistrados": "BUILTIN\\Guests [Read, Synchronize] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "BAJO",
+    "Recomendacion": "Permisos amplios en archivo de configuración, aunque no se detectaron secretos en texto plano. Se recomienda limitar el acceso a SYSTEM, Administrators e IIS_IUSRS."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\xampp\\htdocs\\joomla\\configuration.php",
+    "TamañoBytes": 42,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "DatabasePassword",
+    "PermisosExcesivos": "NT AUTHORITY\\Authenticated Users (ReadAndExecute, Synchronize)",
+    "LectoresRegistrados": "NT AUTHORITY\\Authenticated Users [ReadAndExecute, Synchronize] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "CRÍTICO",
+    "Recomendacion": "El archivo contiene cadenas/claves sensibles y permite lectura a identidades no restringidas (NT AUTHORITY\\Authenticated Users (ReadAndExecute, Synchronize)). Restringir permisos con icacls y migrar a variables de entorno o Key Vault."
+  },
+  {
+    "Archivo": "C:\\Users\\ceci_\\AppData\\Local\\Temp\\auditoria_fixture_web\\xampp\\htdocs\\tienda\\config.php",
+    "TamañoBytes": 34,
+    "Propietario": "Ceci\\Forma",
+    "ContieneSecretos": true,
+    "PatronesDetectados": "DatabasePassword",
+    "PermisosExcesivos": "Everyone (FullControl)",
+    "LectoresRegistrados": "Everyone [FullControl] | NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
+    "NivelRiesgo": "CRÍTICO",
+    "Recomendacion": "El archivo contiene cadenas/claves sensibles y permite lectura a identidades no restringidas (Everyone (FullControl)). Restringir permisos con icacls y migrar a variables de entorno o Key Vault."
+  }
+]

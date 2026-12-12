@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Script de auditoría de seguridad para servidores Windows: análisis de permisos (ACL)
     y detección de credenciales/cadenas de conexión en texto plano en archivos de configuración.
@@ -131,7 +131,7 @@ foreach ($file in $UniqueFiles) {
                     }
                     # Extraer solo el nombre de clave/contexto (sin registrar el valor secreto)
                     $cleanKey = ($line -replace "^\s+", "").Substring(0, [System.Math]::Min(60, ($line -replace "^\s+", "").Length))
-                    $detectedKeys.Add("L$lineNum: $category")
+                    $detectedKeys.Add("L${lineNum}: $category")
                 }
             }
         }
