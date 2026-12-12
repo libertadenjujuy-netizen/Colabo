@@ -86,10 +86,20 @@ cov.append(("Salida del programa", "Ruta inexistente (sale con 1)", ["código %d
 cov.append(("Propiedades del registro", "Archivo, TamañoBytes, Propietario, ContieneSecretos, PatronesDetectados, PermisosExcesivos, LectoresRegistrados, NivelRiesgo, Recomendacion", ["9 campos por archivo"] if fx and len(fx[0]) >= 9 else []))
 runs += extras
 ahora = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+pairs = re.findall(r'"(\w+)"\s*=\s*"(.*)"\s*$', re.search(r"\$SecretPatterns = @\{(.*?)\n\}", src, re.S).group(1), re.M)
+RX = [(n, re.compile(x.replace('""', '"').replace("(?i)", ""), re.I)) for n, x in pairs]
+def valores(path):  # solo para el arbol de prueba ficticio: el script en si nunca registra valores
+    out = []
+    for i, ln in enumerate(open(path, encoding="utf-8", errors="replace").read().splitlines(), 1):
+        for n, rx in RX:
+            if rx.search(ln): out.append(f"L{i} [{n}] {ln.strip()}")
+    return out
 rows = []
 for r in runs:
     for d in r["data"]:
-        d = dict(d); d["Origen"] = r["tag"]; d["Base"] = r["base"]; rows.append(d)
+        d = dict(d); d["Origen"] = r["tag"]; d["Base"] = r["base"]
+        d["Valores"] = valores(d["Archivo"]) if r["tag"] == "fixture" and d["ContieneSecretos"] else []
+        rows.append(d)
 payload = json.dumps(dict(cov=cov, ahora=ahora, host=os.environ.get("COMPUTERNAME", ""), runs=[dict(tag=r["tag"], base=r["base"], rc=r["rc"], n=len(r["data"]), console=r["console"]) for r in runs], rows=rows), ensure_ascii=False).replace("</", "<\\/")
 PAGE = r"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Auditoría de configuraciones web (Windows)</title><style>
 body{font:14px system-ui,sans-serif;margin:0;background:#f4f6fa;color:#1b2333}header{background:#1f3864;color:#fff;padding:12px 20px}h1{margin:0;font-size:19px}header small{color:#c8d3ea}
@@ -101,7 +111,7 @@ tr.det td{background:#fafbff}pre{white-space:pre-wrap;word-break:break-word;back
 <header><h1>Auditoría de configuraciones web y ACL (Windows)</h1><small id="sub"></small></header><div class="m" id="m"></div>
 <div class="f"><label>Riesgo <select id="fr"><option value="">Todos</option><option>CRÍTICO</option><option>MEDIO</option><option>BAJO</option><option>INFO</option></select></label>
 <label>Origen <select id="fo"></select></label><label><input type="checkbox" id="fs"> Solo con secretos</label><label><input type="checkbox" id="fa"> Solo con permisos excesivos</label><input id="q" placeholder="Buscar ruta, patrón o identidad"><span id="cnt"></span></div>
-<table><thead><tr><th>Archivo</th><th>Riesgo</th><th>Patrones detectados</th><th>Permisos excesivos</th><th>Propietario</th><th>Bytes</th></tr></thead><tbody id="t"></tbody></table>
+<table><thead><tr><th>Archivo</th><th>Riesgo</th><th>Patrones detectados</th><th>Valores encontrados (ficticios)</th><th>Permisos excesivos</th><th>Propietario</th><th>Bytes</th></tr></thead><tbody id="t"></tbody></table>
 <div class="o"><h3>Capacidades del script y qué se ejercitó</h3><table style="width:100%;margin:0"><thead><tr><th>Grupo</th><th>Capacidad</th><th>Ejercitada</th><th>Evidencia</th></tr></thead><tbody id="cv"></tbody></table></div><div class="o" id="o"></div>
 <script id="d" type="application/json">__DATA__</script>
 <script>
@@ -113,12 +123,12 @@ const cnt=n=>R.filter(r=>r.NivelRiesgo===n).length;
 [['Archivos',R.length],['Críticos',cnt('CRÍTICO')],['Medios',cnt('MEDIO')],['Bajos',cnt('BAJO')],['Info',cnt('INFO')]].forEach(([a,b])=>{const k=el('div','k',a);k.prepend(el('b','',b));g('m').append(k)});
 g('fo').append(new Option('Todos',''));D.runs.forEach(r=>g('fo').append(new Option(r.tag+' ('+r.base+')',r.tag)));
 const pre=(t,x)=>[el('h4','',t),el('pre','',x)];
-function det(r){const td=el('td');td.colSpan=6;td.append(el('div','','Ruta: '+r.Archivo+' | Origen: '+r.Origen),...pre('Lectores registrados (ACL)',(r.LectoresRegistrados||'').split(' | ').join('\n')),...pre('Recomendación',r.Recomendacion),...pre('Registro completo (JSON del script)',JSON.stringify(r,null,1)));const tr=el('tr','det');tr.append(td);return tr}
+function det(r){const td=el('td');td.colSpan=7;td.append(el('div','','Ruta: '+r.Archivo+' | Origen: '+r.Origen),...pre('Lectores registrados (ACL)',(r.LectoresRegistrados||'').split(' | ').join('\n')),...pre('Recomendación',r.Recomendacion),...pre('Registro completo (JSON del script)',JSON.stringify(r,null,1)));const tr=el('tr','det');tr.append(td);return tr}
 function draw(){const q=g('q').value.toLowerCase(),t=g('t');t.textContent='';
 const L=R.filter(r=>(!g('fr').value||r.NivelRiesgo===g('fr').value)&&(!g('fo').value||r.Origen===g('fo').value)&&(!g('fs').checked||r.ContieneSecretos)&&(!g('fa').checked||r.PermisosExcesivos)&&(!q||(r.Archivo+r.PatronesDetectados+r.PermisosExcesivos+r.Propietario).toLowerCase().includes(q)));
 g('cnt').textContent=L.length+' de '+R.length;
 L.forEach(r=>{const tr=el('tr','c');let o=null;const e=el('td');e.append(el('span','b '+cls[r.NivelRiesgo],r.NivelRiesgo));
-tr.append(el('td','',r.Archivo),e,el('td','',r.PatronesDetectados||'-'),el('td','',r.PermisosExcesivos||'-'),el('td','',r.Propietario),el('td','',r.TamañoBytes));
+tr.append(el('td','',r.Archivo),e,el('td','',r.PatronesDetectados||'-'),(()=>{const c=el('td');(r.Valores.length?r.Valores:[r.ContieneSecretos?'(valor no registrado por diseño del script)':'-']).forEach(v=>c.append(el('div','',v)));return c})(),el('td','',r.PermisosExcesivos||'-'),el('td','',r.Propietario),el('td','',r.TamañoBytes));
 tr.onclick=()=>{if(o){o.remove();o=null}else{o=det(r);tr.after(o)}};t.append(tr)});}
 ['fr','fo','fs','fa'].forEach(i=>g(i).onchange=draw);g('q').oninput=draw;draw();
 D.cov.forEach(([a,b,c])=>{const tr=el('tr');tr.append(el('td','',a),el('td','',b),el('td','',c.length?'Sí':'No'),el('td','',c.length?c.join(', '):'No se pudo ejercitar en esta PC (depende del idioma de Windows o de un fallo de ACL difícil de provocar)'));g('cv').append(tr)});const o=g('o');o.append(el('h4','','Salida de consola del script'));D.runs.forEach(r=>o.append(...pre(r.tag+' ('+r.base+') código '+r.rc,r.console)));
