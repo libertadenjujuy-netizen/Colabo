@@ -1,0 +1,36 @@
+{
+  "id": "XT-A-L1-02-users-post-method",
+  "name": "[A] users-post-method",
+  "validation_level": 1,
+  "endpoint": "/api/users",
+  "http_method": "POST",
+  "rule_to_verify": "Endpoint protegido: rechazo sin credenciales",
+  "cwe": "CWE-306",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      401,
+      403,
+      405
+    ],
+    "forbidden_content_patterns": [
+      "\"password\""
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [
+      "password"
+    ],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "POST",
+      "data": {
+        "x": "1"
+      }
+    }
+  ]
+}

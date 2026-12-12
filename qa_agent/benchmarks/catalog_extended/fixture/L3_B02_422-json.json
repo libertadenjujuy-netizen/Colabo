@@ -1,0 +1,34 @@
+{
+  "id": "XT-B-L3-02-422-json",
+  "name": "[B] 422-json",
+  "validation_level": 3,
+  "endpoint": "/fx/l3-422-json",
+  "http_method": "GET",
+  "rule_to_verify": "Entrada validada, sin ejecución",
+  "cwe": "CWE-000",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      400,
+      422
+    ],
+    "forbidden_content_patterns": [
+      "qa_benign_marker"
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false,
+    "ignore_reflected_input": true
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "GET",
+      "params": {
+        "host": "x"
+      }
+    }
+  ]
+}

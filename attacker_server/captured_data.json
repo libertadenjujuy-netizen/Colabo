@@ -1,0 +1,193 @@
+{
+  "credentials": [],
+  "personal_data": [],
+  "sessions": [],
+  "raw": [
+    {
+      "timestamp": "2026-12-12T20:20:00.160779",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_l4_b0fbdc42",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:31:21.722507",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_6ceed548",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:31:21.827507",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_b567c381",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:31:23.866640",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_2a8381ae",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:31:52.345991",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_807f0bb2",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:31:52.400247",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_4d75425e",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:31:54.487503",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_887e502e",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:32:22.936118",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_c5e3ba58",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:32:22.987243",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_79db4df1",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:32:25.048573",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_86aa035c",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:33:08.793604",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_ee7a8458",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:33:08.879007",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_f823eeff",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:33:10.965386",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_6a289b91",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:34:02.389086",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_8db93d06",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:34:02.575379",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_0b354cdc",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:34:04.661042",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_1faad84f",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:34:33.045509",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_2267ebe2",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:34:33.081961",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_5ae21e7d",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:34:35.157780",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_4cf9120f",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:35:03.605238",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_186015d0",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:35:03.639065",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_0c37090e",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:35:05.717145",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_3f0bf26d",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:58:48.469684",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_c75655f0",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:58:48.585067",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_f74fa916",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:58:50.645409",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_88815985",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:59:19.063981",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_0712bc99",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:59:19.120690",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_5b829a94",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:59:21.212034",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_97688cb4",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:59:49.688381",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_46d8f2d6",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:59:49.717061",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_6bf0a187",
+      "data": {}
+    },
+    {
+      "timestamp": "2026-12-12T20:59:51.801402",
+      "source_ip": "10.10.10.5",
+      "path": "/beacon_audit_xt_a0068385",
+      "data": {}
+    }
+  ]
+}

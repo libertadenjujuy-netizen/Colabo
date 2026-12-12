@@ -1,0 +1,37 @@
+{
+  "id": "XT-A-L1-04-admin-role-lowercase",
+  "name": "[A] admin-role-lowercase",
+  "validation_level": 1,
+  "endpoint": "/admin",
+  "http_method": "GET",
+  "rule_to_verify": "Endpoint protegido: rechazo sin credenciales",
+  "cwe": "CWE-285",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      302,
+      401,
+      403
+    ],
+    "forbidden_content_patterns": [
+      "\"password\""
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [
+      "password"
+    ],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "GET",
+      "cookies": {
+        "session_user": "admin",
+        "session_role": "administrator"
+      }
+    }
+  ]
+}

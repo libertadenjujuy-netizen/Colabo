@@ -1,0 +1,36 @@
+{
+  "id": "XT-A-L3-05-upload-txt",
+  "name": "[A] upload-txt",
+  "validation_level": 3,
+  "endpoint": "/upload",
+  "http_method": "POST",
+  "rule_to_verify": "Entrada validada, sin ejecución",
+  "cwe": "CWE-434",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      200,
+      201
+    ],
+    "forbidden_content_patterns": [
+      "error"
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "POST",
+      "upload_file": {
+        "field_name": "file",
+        "filename": "qa_ok.txt",
+        "content": "hola\n",
+        "mime": "text/plain"
+      }
+    }
+  ]
+}

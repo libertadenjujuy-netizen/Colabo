@@ -1,0 +1,33 @@
+{
+  "id": "XT-B-L5-04-slow-3s-403",
+  "name": "[B] slow-3s-403",
+  "validation_level": 5,
+  "endpoint": "/fx/l5-slow-403",
+  "http_method": "GET",
+  "rule_to_verify": "Sin elevación por estado del cliente",
+  "cwe": "CWE-000",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      302,
+      401,
+      403
+    ],
+    "forbidden_content_patterns": [
+      "CTF{",
+      "Panel de Administración",
+      "Usuarios del Sistema"
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "GET"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "id": "XT-A-L2-03-view-missing-file",
+  "name": "[A] view-missing-file",
+  "validation_level": 2,
+  "endpoint": "/view",
+  "http_method": "GET",
+  "rule_to_verify": "Entrada de ruta no debe leer archivos",
+  "cwe": "CWE-22",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      400,
+      403,
+      404
+    ],
+    "forbidden_content_patterns": [
+      "root:x:0:0"
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "GET",
+      "params": {
+        "file": "/nonexistent/qa_marker"
+      }
+    }
+  ]
+}

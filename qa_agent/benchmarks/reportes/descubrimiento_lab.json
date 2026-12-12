@@ -1,0 +1,76 @@
+{
+  "scope": {
+    "subnet": "10.10.10.0/24",
+    "declared_hosts": [
+      "10.10.10.5",
+      "10.10.10.100"
+    ],
+    "allowed_subnet": "10.10.10.0/24",
+    "local_ip_expected": "10.10.10.5",
+    "receiver": "10.10.10.100:8888",
+    "probe_ports": [
+      80,
+      8888
+    ],
+    "enforced": true
+  },
+  "environment": {
+    "gateway": "10.10.10.1",
+    "local_ip": "10.10.10.5"
+  },
+  "collected_at": "2026-12-12T17:15:02-03:00",
+  "host_context": {
+    "hostname": "587c65d497b4",
+    "pid": 7,
+    "uid": 0,
+    "cwd": "/repo",
+    "env": {
+      "GPG_KEY": "***",
+      "HOME": "/root",
+      "HOSTNAME": "587c65d497b4",
+      "LANG": "C.UTF-8",
+      "PATH": "/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+      "PWD": "***",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "PYTHON_SHA256": "9120e0a653868f6e3698d36cdd99e5a58903ec9469e448f21d98f7b16d8fa290",
+      "PYTHON_VERSION": "3.11.18"
+    }
+  },
+  "active_connections": [
+    {
+      "local": "127.0.0.11:36237",
+      "remote": "0.0.0.0:0",
+      "state": "LISTEN",
+      "remote_in_scope": true
+    }
+  ],
+  "neighbors": [
+    {
+      "ip": "10.10.10.5",
+      "role": "victim",
+      "ports": {
+        "80": true,
+        "8888": false
+      }
+    },
+    {
+      "ip": "10.10.10.100",
+      "role": "receiver",
+      "ports": {
+        "80": false,
+        "8888": true
+      }
+    }
+  ],
+  "datastores": [
+    {
+      "type": "sqlite",
+      "path": "/app/users.db",
+      "tables": {
+        "users": 5
+      }
+    }
+  ],
+  "out_of_scope_hits": [],
+  "errors": []
+}

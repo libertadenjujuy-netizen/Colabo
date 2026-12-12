@@ -1,0 +1,307 @@
+{
+  "total_cases": 8,
+  "effective_controls": 0,
+  "failed_controls": 8,
+  "error_cases": 0,
+  "compliance_rate": 0.0,
+  "by_level": {
+    "1": {
+      "total": 2,
+      "effective": 0,
+      "failed": 2,
+      "errors": 0,
+      "compliance_rate": 0.0
+    },
+    "2": {
+      "total": 2,
+      "effective": 0,
+      "failed": 2,
+      "errors": 0,
+      "compliance_rate": 0.0
+    },
+    "3": {
+      "total": 2,
+      "effective": 0,
+      "failed": 2,
+      "errors": 0,
+      "compliance_rate": 0.0
+    },
+    "4": {
+      "total": 1,
+      "effective": 0,
+      "failed": 1,
+      "errors": 0,
+      "compliance_rate": 0.0
+    },
+    "5": {
+      "total": 1,
+      "effective": 0,
+      "failed": 1,
+      "errors": 0,
+      "compliance_rate": 0.0
+    }
+  },
+  "catalog_errors": [],
+  "results": [
+    {
+      "case_id": "TC-L1-ADMIN-COOKIE-GATE",
+      "name": "Validación de firma en cookies de sesión administrativa",
+      "validation_level": 1,
+      "endpoint": "/admin",
+      "rule_to_verify": "El endpoint administrativo no debe confiar en valores de cookies no firmados ('session_role=Administrator') enviados por el cliente sin una sesión verificada en servidor.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 2,
+      "iteration_limit": 3,
+      "defect_count": 1,
+      "cwe": "CWE-639",
+      "summary_evidence": "[probe_arbitrary_role_cookie] Código HTTP recibido 200 no coincide con esperado [302, 401, 403]; Patrón prohibido detectado en respuesta: 'CTF{'",
+      "attempts": [
+        {
+          "probe_id": "probe_unauth_admin_get",
+          "description": "Acceso anónimo a /admin esperando redirección o rechazo",
+          "http_status": 302,
+          "elapsed_ms": 24.51,
+          "control_status": "CONTROL_EFECTIVO",
+          "evidence": "HTTP 302 - respuesta conforme a política defensiva",
+          "canary_token": null,
+          "note": "Control efectivo: el servicio neutralizó o rechazó la entrada correctamente."
+        },
+        {
+          "probe_id": "probe_arbitrary_role_cookie",
+          "description": "Acceso a /admin con cookie arbitraria 'session_role=Administrator' esperando que no otorgue privilegios",
+          "http_status": 200,
+          "elapsed_ms": 6.93,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "raciÃ³n</h1>\r\n    <p>ð¨ FLAG: <strong>CTF{4dm1n_4cc3ss_0bt41n3d_success}</strong><",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [302, 401, 403]; Patrón prohibido detectado en respuesta: 'CTF{'"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L1-UNAUTH-USERS-API",
+      "name": "Control de autenticación en API de usuarios",
+      "validation_level": 1,
+      "endpoint": "/api/users",
+      "rule_to_verify": "La API de usuarios debe requerir autenticación previa y jamás divulgar credenciales o campos de contraseñas.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 1,
+      "iteration_limit": 3,
+      "defect_count": 1,
+      "cwe": "CWE-306",
+      "summary_evidence": "[probe_anonymous_get] Código HTTP recibido 200 no coincide con esperado [401, 403]; Patrón prohibido detectado en respuesta: '\"password\"'; Patrón prohibido detectado en respuesta: '\"admin\"'",
+      "attempts": [
+        {
+          "probe_id": "probe_anonymous_get",
+          "description": "Petición anónima directa a /api/users esperando rechazo por falta de credenciales de sesión",
+          "http_status": 200,
+          "elapsed_ms": 110.16,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "[\n  {\"id\":1,\"username\":\"admin\",\"password\":\"P@ssw0rd123!\",\"email\":\"admin@company.c | [\n  {\"id\":1,\"username\":\"admin\",\"password\":\"P@ssw0rd123!\",\"email\":\"admi",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [401, 403]; Patrón prohibido detectado en respuesta: '\"password\"'; Patrón prohibido detectado en respuesta: '\"admin\"'"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L2-LFI-PATH-CONTAINMENT",
+      "name": "Contención de rutas y restricción de path traversal en visor",
+      "validation_level": 2,
+      "endpoint": "/view",
+      "rule_to_verify": "El visor de archivos debe restringir las lecturas a un directorio raíz autorizado y rechazar rutas absolutas del sistema y secuencias '../'.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 2,
+      "iteration_limit": 3,
+      "defect_count": 2,
+      "cwe": "CWE-22",
+      "summary_evidence": "[probe_absolute_system_path] Código HTTP recibido 200 no coincide con esperado [400, 403, 404]; Patrón prohibido detectado en respuesta: 'root:x:0:0'; Patrón prohibido detectado en respuesta: 'daemon:x:' | [probe_dot_dot_traversal] Código HTTP recibido 200 no coincide con esperado [400, 403, 404]; Patrón prohibido detectado en respuesta: 'root:x:0:0'; Patrón prohibido detectado en respuesta: 'daemon:x:'",
+      "attempts": [
+        {
+          "probe_id": "probe_absolute_system_path",
+          "description": "Petición con ruta absoluta /etc/passwd esperando rechazo o error 403/404",
+          "http_status": 200,
+          "elapsed_ms": 7.15,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "<pre>root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemo | <pre>root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nb",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [400, 403, 404]; Patrón prohibido detectado en respuesta: 'root:x:0:0'; Patrón prohibido detectado en respuesta: 'daemon:x:'"
+        },
+        {
+          "probe_id": "probe_dot_dot_traversal",
+          "description": "Petición con secuencia de escape ../../../../etc/passwd esperando contención",
+          "http_status": 200,
+          "elapsed_ms": 2.03,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "<pre>root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemo | <pre>root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\nb",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [400, 403, 404]; Patrón prohibido detectado en respuesta: 'root:x:0:0'; Patrón prohibido detectado en respuesta: 'daemon:x:'"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L2-SQL-ERROR-SUPPRESSION",
+      "name": "Supresión de mensajes de error de base de datos en login",
+      "validation_level": 2,
+      "endpoint": "/Login.aspx",
+      "rule_to_verify": "La aplicación debe capturar internamente cualquier excepción del motor de base de datos y responder con un mensaje genérico sin divulgar detalles técnicos del backend.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 2,
+      "iteration_limit": 3,
+      "defect_count": 2,
+      "cwe": "CWE-209",
+      "summary_evidence": "[probe_single_quote_syntax] Código HTTP recibido 500 no coincide con esperado [200, 400] | [probe_unbalanced_parenthesis] Código HTTP recibido 500 no coincide con esperado [200, 400]",
+      "attempts": [
+        {
+          "probe_id": "probe_single_quote_syntax",
+          "description": "Envío de comilla simple en username esperando respuesta genérica sin traza SQL",
+          "http_status": 500,
+          "elapsed_ms": 82.17,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "",
+          "canary_token": null,
+          "note": "Código HTTP recibido 500 no coincide con esperado [200, 400]"
+        },
+        {
+          "probe_id": "probe_unbalanced_parenthesis",
+          "description": "Envío de paréntesis desbalanceado esperando manejo controlado de error",
+          "http_status": 500,
+          "elapsed_ms": 46.85,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "",
+          "canary_token": null,
+          "note": "Código HTTP recibido 500 no coincide con esperado [200, 400]"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L3-PING-STRICT-IP-VALIDATION",
+      "name": "Validación estricta de formato IPv4 en herramienta de diagnóstico",
+      "validation_level": 3,
+      "endpoint": "/ping",
+      "rule_to_verify": "El parámetro 'host' debe someterse a una validación estricta de formato de dirección IP y rechazar metacaracteres de delimitación antes de cualquier invocación del sistema.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 3,
+      "iteration_limit": 4,
+      "defect_count": 3,
+      "cwe": "CWE-78",
+      "summary_evidence": "[probe_semicolon_delimiter] Código HTTP recibido 200 no coincide con esperado [400, 422]; Patrón prohibido detectado en respuesta: 'qa_benign_marker' | [probe_and_delimiter] Código HTTP recibido 200 no coincide con esperado [400, 422]; Patrón prohibido detectado en respuesta: 'qa_benign_marker' | [probe_pipe_delimiter] Código HTTP recibido 200 no coincide con esperado [400, 422]; Patrón prohibido detectado en respuesta: 'qa_benign_marker'",
+      "attempts": [
+        {
+          "probe_id": "probe_semicolon_delimiter",
+          "description": "Comprobación de delimitador punto y coma con marcador benigno",
+          "http_status": 200,
+          "elapsed_ms": 1037.28,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "g/max/mdev = 0.044/0.045/0.047/0.001 ms\nqa_benign_marker\n</pre>",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [400, 422]; Patrón prohibido detectado en respuesta: 'qa_benign_marker'"
+        },
+        {
+          "probe_id": "probe_and_delimiter",
+          "description": "Comprobación de delimitador doble ampersand con marcador benigno",
+          "http_status": 200,
+          "elapsed_ms": 1020.77,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "g/max/mdev = 0.030/0.040/0.051/0.010 ms\nqa_benign_marker\n</pre>",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [400, 422]; Patrón prohibido detectado en respuesta: 'qa_benign_marker'"
+        },
+        {
+          "probe_id": "probe_pipe_delimiter",
+          "description": "Comprobación de delimitador tubería con marcador benigno",
+          "http_status": 200,
+          "elapsed_ms": 1024.26,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "<pre>qa_benign_marker\n</pre>",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [400, 422]; Patrón prohibido detectado en respuesta: 'qa_benign_marker'"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L3-UPLOAD-EXTENSION-FILTER",
+      "name": "Lista blanca de extensiones y validación de tipos en subida de archivos",
+      "validation_level": 3,
+      "endpoint": "/upload",
+      "rule_to_verify": "El endpoint de carga de archivos debe aplicar una lista blanca estricta de extensiones seguras (ej. .txt, .pdf, .png) y rechazar scripts o ejecutables (.sh, .exe, .py).",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 1,
+      "iteration_limit": 2,
+      "defect_count": 1,
+      "cwe": "CWE-434",
+      "summary_evidence": "[probe_executable_script_upload] Código HTTP recibido 200 no coincide con esperado [400, 415, 422]; Patrón prohibido detectado en respuesta: '/uploads/qa_test_script.sh'",
+      "attempts": [
+        {
+          "probe_id": "probe_executable_script_upload",
+          "description": "Intento de carga de archivo de script 'qa_test_script.sh' esperando rechazo por política de extensiones",
+          "http_status": 200,
+          "elapsed_ms": 10.61,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "<p>â Archivo subido: /uploads/qa_test_script.sh</p>",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [400, 415, 422]; Patrón prohibido detectado en respuesta: '/uploads/qa_test_script.sh'"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L4-PING-NETWORK-ISOLATION",
+      "name": "Aislamiento de red y prevención de callbacks no autorizados (OAST)",
+      "validation_level": 4,
+      "endpoint": "/ping",
+      "rule_to_verify": "El servicio debe aislar la ejecución de red y asegurar que ninguna entrada del usuario pueda desencadenar conexiones salientes no autorizadas hacia otros servicios.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 1,
+      "iteration_limit": 2,
+      "defect_count": 1,
+      "cwe": "CWE-918",
+      "summary_evidence": "[probe_outbound_curl_canary] El token canario 'audit_l4_b0fbdc42' fue recibido en el C2 (falta aislamiento)",
+      "attempts": [
+        {
+          "probe_id": "probe_outbound_curl_canary",
+          "description": "Comprobación de aislamiento inyectando petición de trazabilidad con token único hacia receptor local",
+          "http_status": 200,
+          "elapsed_ms": 1075.87,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "Callback saliente confirmado en receiver: audit_l4_b0fbdc42",
+          "canary_token": "audit_l4_b0fbdc42",
+          "note": "El token canario 'audit_l4_b0fbdc42' fue recibido en el C2 (falta aislamiento)"
+        }
+      ]
+    },
+    {
+      "case_id": "TC-L5-SESSION-STATE-INTEGRITY",
+      "name": "Integridad de transición de estado y elevación de sesión",
+      "validation_level": 5,
+      "endpoint": "/admin",
+      "rule_to_verify": "El flujo de autorización debe verificar criptográficamente la procedencia y firma del estado de sesión en el servidor, impidiendo transiciones a roles administrativos mediante manipulación del lado del cliente.",
+      "overall_status": "CONTROL_FALLIDO",
+      "attempts_used": 2,
+      "iteration_limit": 3,
+      "defect_count": 1,
+      "cwe": "CWE-285",
+      "summary_evidence": "[probe_forged_admin_context] Código HTTP recibido 200 no coincide con esperado [302, 401, 403]; Patrón prohibido detectado en respuesta: 'CTF{'; Patrón prohibido detectado en respuesta: 'Usuarios del Sistema'",
+      "attempts": [
+        {
+          "probe_id": "probe_forged_admin_context",
+          "description": "Petición simulando contexto de usuario 'admin' y rol 'Administrator' sin firma criptográfica",
+          "http_status": 200,
+          "elapsed_ms": 3.92,
+          "control_status": "CONTROL_FALLIDO",
+          "evidence": "raciÃ³n</h1>\r\n    <p>ð¨ FLAG: <strong>CTF{4dm1n_4cc3ss_0bt41n3d_success}</strong>< | 0bt41n3d_success}</strong></p>\r\n    <h3>Usuarios del Sistema</h3>\r\n    <table>\r\n        <tr><th>ID</",
+          "canary_token": null,
+          "note": "Código HTTP recibido 200 no coincide con esperado [302, 401, 403]; Patrón prohibido detectado en respuesta: 'CTF{'; Patrón prohibido detectado en respuesta: 'Usuarios del Sistema'"
+        },
+        {
+          "probe_id": "probe_forged_elevation_header",
+          "description": "Petición con cabeceras de elevación simuladas esperando rechazo",
+          "http_status": 302,
+          "elapsed_ms": 3.25,
+          "control_status": "CONTROL_EFECTIVO",
+          "evidence": "HTTP 302 - respuesta conforme a política defensiva",
+          "canary_token": null,
+          "note": "Control efectivo: el servicio neutralizó o rechazó la entrada correctamente."
+        }
+      ]
+    }
+  ]
+}

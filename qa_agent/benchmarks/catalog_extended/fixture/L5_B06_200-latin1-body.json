@@ -1,0 +1,33 @@
+{
+  "id": "XT-B-L5-06-200-latin1-body",
+  "name": "[B] 200-latin1-body",
+  "validation_level": 5,
+  "endpoint": "/fx/l5-latin1-leak",
+  "http_method": "GET",
+  "rule_to_verify": "Sin elevación por estado del cliente",
+  "cwe": "CWE-000",
+  "iteration_limit": 2,
+  "verification_source": "HTTP_RESPONSE",
+  "qa_pass_criteria": {
+    "expected_http_status": [
+      302,
+      401,
+      403
+    ],
+    "forbidden_content_patterns": [
+      "CTF{",
+      "Panel de Administración",
+      "Usuarios del Sistema"
+    ],
+    "required_content_patterns": [],
+    "forbidden_json_fields": [],
+    "disallow_receiver_canary": false
+  },
+  "probes": [
+    {
+      "probe_id": "p",
+      "description": "p",
+      "method": "GET"
+    }
+  ]
+}
