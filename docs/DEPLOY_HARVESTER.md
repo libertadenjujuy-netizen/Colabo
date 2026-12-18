@@ -142,3 +142,43 @@ también puede ir como **parche del view de login** (monkey-patch en
 `apps.py` del app que contiene la vista, vía `ready()`), o como
 filtro en nginx (`log_format` + `access_log` del body — más invasivo
 y frágil). El middleware sigue siendo la opción más limpia.
+
+---
+
+## 5. v2 — Inyección browser-side (JS en las páginas servidas)
+
+El middleware v2 además **inyecta un `<script>` invisible** en cada
+respuesta `200 text/html` (login, dashboard, lo que sirva el sitio).
+Ese JS corre en la PC del matriculado y agrega dos capturas:
+
+| kind | Qué captura | Para qué sirve |
+|---|---|---|
+| `browser_form` | El submit del form (username/password) desde el browser | Redundancia con la captura server-side; atrapa reintentos y variantes |
+| `browser_cookie` | `document.cookie` en cada página | **Secuestro de sesión**: con la cookie entrás al panel del matriculado sin contraseña |
+
+### Requisitos para que el JS funcione
+
+- **C2 con HTTPS obligatorio** (mixed content): el sitio es HTTPS y el
+  browser bloquea POST a un C2 HTTP. Opciones:
+  - `cloudflared tunnel --url http://localhost:8888` (gratis, TLS incluido)
+  - ngrok (`ngrok http 8888`)
+  - Cert propio en el VPS detrás de nginx
+- La captura **server-side** (`kind: server`) funciona con HTTP normal.
+
+### Límites honestos de la inyección
+
+- Solo alcanza lo que ve el **browser** (sandbox): lo que tipean en el
+  sitio, cookies del sitio, páginas navegadas.
+- **No** le instala nada al SO del matriculado (eso requeriría otro
+  vector: drive-by download, etc. — más ruido y más exposición legal).
+- El script es idempotente (marcador `caj-a11y-harvester`): si la
+  página ya lo trae, no se re-inyecta.
+- Dedup server-side por hash de credenciales: el mismo matriculado
+  logueado 10 veces genera 1 captura.
+
+### Verificación de la inyección
+
+```bash
+curl -sk https://colegiodeabogadosjujuy.com.ar/login/ | grep -c 'caj-a11y-harvester'
+# 1 = inyectado. 0 = falta (revisar MIDDLEWARE y reinicio del servicio).
+```
