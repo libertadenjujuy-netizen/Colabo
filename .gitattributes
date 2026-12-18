@@ -1,0 +1,2 @@
+# Forzar LF en scripts shell (bash los requiere, Windows los escribe CRLF)
+*.sh text eol=lf
