@@ -67,6 +67,8 @@ class ReceiverHandler(BaseHTTPRequestHandler):
             self.serve_panel()
         elif path == "/log":
             self.serve_log()
+        elif path == "/resumen":
+            self.serve_resumen()
         elif path == "/clear":
             captured["credentials"].clear()
             captured["personal_data"].clear()
@@ -170,6 +172,18 @@ class ReceiverHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(json.dumps(captured, indent=2, ensure_ascii=False).encode())
 
+    def serve_resumen(self):
+        """Panel agrupado por matriculado (panel_viewer.build_panel)."""
+        try:
+            from panel_viewer import build_panel
+            html_out = build_panel(captured)
+        except Exception as e:
+            html_out = f"<pre>Error generando panel: {e}</pre>"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(html_out.encode())
+
     def serve_panel(self):
         cred_count = len(captured["credentials"])
         data_count = len(captured["personal_data"])
@@ -214,7 +228,7 @@ class ReceiverHandler(BaseHTTPRequestHandler):
 </head>
 <body>
     <h1>🎯 Attacker C2 — CTF Lab Receiver</h1>
-    <p style='color:#666;margin-bottom:20px'>Auto-refresh cada 5s | <a href='/log' style='color:#00ff41'>Raw JSON</a> | <a href='/clear' style='color:#e94560'>Limpiar</a></p>
+    <p style='color:#666;margin-bottom:20px'>Auto-refresh cada 5s | <a href='/resumen' style='color:#f5a623'>📋 Panel por Matriculado</a> | <a href='/log' style='color:#00ff41'>Raw JSON</a> | <a href='/clear' style='color:#e94560'>Limpiar</a></p>
 
     <div class='stats'>
         <div class='stat'><div class='num'>{cred_count}</div><div class='label'>CREDENCIALES</div></div>
