@@ -27,8 +27,10 @@ for d in data:
     d["Origen"] = "real"; d["Base"] = base; d["Valores"] = valores(d["Archivo"]) if d["ContieneSecretos"] else []
 a = open(os.path.join(H, "auditoria_html.py"), encoding="utf-8").read()
 PAGE = eval("r" + re.search(r'PAGE = r(""".*?""")', a, re.S).group(1))
-payload = json.dumps(dict(cov=[], ahora=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), host=os.environ.get("COMPUTERNAME", ""),
-    runs=[dict(tag="real", base=base, rc=r.returncode, n=len(data), console=r.stdout + r.stderr)], rows=data), ensure_ascii=False).replace("</", "<\\/")
-p = os.path.join(OUT, "reporte_auditoria_real.html"); open(p, "w", encoding="utf-8").write(PAGE.replace("__DATA__", payload).replace("Valores encontrados (ficticios)", "Valores encontrados (REALES)"))
+DD = dict(cov=[], ahora=datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"), host=os.environ.get("COMPUTERNAME", ""),
+    runs=[dict(tag="real", base=base, rc=r.returncode, n=len(data), console=r.stdout + r.stderr)], rows=data)
+from qa_agent.benchmarks.estatico import fallback
+payload = json.dumps(DD, ensure_ascii=False).replace("</", "<\\/")
+p = os.path.join(OUT, "reporte_auditoria_real.html"); open(p, "w", encoding="utf-8").write(PAGE.replace("__DATA__", payload).replace('<script id="d"', fallback(DD) + '<script id="d"', 1).replace("Valores encontrados (ficticios)", "Valores encontrados (REALES)"))
 print(p, r.returncode, len(data))
 for d in data: print(d["NivelRiesgo"].encode("ascii", "replace").decode(), d["Archivo"], d["PatronesDetectados"], "|", d["PermisosExcesivos"].encode("ascii", "replace").decode())

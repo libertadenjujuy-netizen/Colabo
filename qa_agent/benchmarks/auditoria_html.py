@@ -100,7 +100,9 @@ for r in runs:
         d = dict(d); d["Origen"] = r["tag"]; d["Base"] = r["base"]
         d["Valores"] = valores(d["Archivo"]) if r["tag"] == "fixture" and d["ContieneSecretos"] else []
         rows.append(d)
-payload = json.dumps(dict(cov=cov, ahora=ahora, host=os.environ.get("COMPUTERNAME", ""), runs=[dict(tag=r["tag"], base=r["base"], rc=r["rc"], n=len(r["data"]), console=r["console"]) for r in runs], rows=rows), ensure_ascii=False).replace("</", "<\\/")
+DD = dict(cov=cov, ahora=ahora, host=os.environ.get("COMPUTERNAME", ""), runs=[dict(tag=r["tag"], base=r["base"], rc=r["rc"], n=len(r["data"]), console=r["console"]) for r in runs], rows=rows)
+from qa_agent.benchmarks.estatico import fallback
+payload = json.dumps(DD, ensure_ascii=False).replace("</", "<\\/")
 PAGE = r"""<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Auditoría de configuraciones web (Windows)</title><style>
 body{font:14px system-ui,sans-serif;margin:0;background:#f4f6fa;color:#1b2333}header{background:#1f3864;color:#fff;padding:12px 20px}h1{margin:0;font-size:19px}header small{color:#c8d3ea}
 .m{display:flex;gap:12px;padding:12px 20px;flex-wrap:wrap}.k{background:#fff;border:1px solid #d5dbe8;border-radius:6px;padding:8px 16px;min-width:110px}.k b{display:block;font-size:22px}
@@ -133,6 +135,6 @@ tr.onclick=()=>{if(o){o.remove();o=null}else{o=det(r);tr.after(o)}};t.append(tr)
 ['fr','fo','fs','fa'].forEach(i=>g(i).onchange=draw);g('q').oninput=draw;draw();
 D.cov.forEach(([a,b,c])=>{const tr=el('tr');tr.append(el('td','',a),el('td','',b),el('td','',c.length?'Sí':'No'),el('td','',c.length?c.join(', '):'No se pudo ejercitar en esta PC (depende del idioma de Windows o de un fallo de ACL difícil de provocar)'));g('cv').append(tr)});const o=g('o');o.append(el('h4','','Salida de consola del script'));D.runs.forEach(r=>o.append(...pre(r.tag+' ('+r.base+') código '+r.rc,r.console)));
 </script></body></html>"""
-p = os.path.join(OUT, "reporte_auditoria.html"); open(p, "w", encoding="utf-8").write(PAGE.replace("__DATA__", payload))
+p = os.path.join(OUT, "reporte_auditoria.html"); open(p, "w", encoding="utf-8").write(PAGE.replace("__DATA__", payload).replace('<script id="d"', fallback(DD) + '<script id="d"', 1))
 print(p); print([(r["tag"], r["rc"], len(r["data"])) for r in runs])
 from collections import Counter; print(Counter(d["NivelRiesgo"] for d in rows))

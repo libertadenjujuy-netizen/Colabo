@@ -15,7 +15,7 @@
     "TamañoBytes": 87,
     "Propietario": "Ceci\\Forma",
     "ContieneSecretos": true,
-    "PatronesDetectados": "ApiKey_Or_Secret; ConnectionString",
+    "PatronesDetectados": "ConnectionString; ApiKey_Or_Secret",
     "PermisosExcesivos": "",
     "LectoresRegistrados": "NT AUTHORITY\\SYSTEM [FullControl] | BUILTIN\\Administrators [FullControl] | Ceci\\Forma [FullControl]",
     "NivelRiesgo": "MEDIO",
