@@ -14,3 +14,9 @@ reports/
 # Archivos temporales de subida y capturas de runtime
 victim_server/uploads/
 
+# Artefactos de runtime y respaldo (no versionar)
+captured_data.json
+*.bak
+*.bundle
+.abacus.donotdelete
+

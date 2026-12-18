@@ -6,3 +6,6 @@
 #
 # Dependencias opcionales para la ejecución en vivo / módulos previos:
 requests>=2.31.0
+
+# victim_server/app.py (servidor alternativo Flask para pruebas locales):
+flask>=3.0.0

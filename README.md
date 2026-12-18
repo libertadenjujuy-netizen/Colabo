@@ -14,7 +14,7 @@ ctf_lab/
 │   ├── Dockerfile
 │   ├── VictimApp.csproj
 │   ├── Program.cs              # ASP.NET con Login.aspx y vulnerabilidades (.NET 6)
-│   ├── app.py                  # Servidor alternativo en Python Flask
+│   ├── app.py                  # Servidor alternativo en Python Flask (con harvester + controles L1/L2/L5)
 │   └── users.db                # Base de datos SQLite
 ├── attacker_server/            # C2 del atacante
 │   ├── receiver.py             # Servidor receptor con panel web
@@ -45,6 +45,18 @@ ctf_lab/
 └── docs/
     └── WALKTHROUGH.md          # Guía paso a paso de explotación y remediación
 ```
+
+---
+
+> **Nota — Program.cs vs app.py:** el Dockerfile compila la versión .NET
+> (`Program.cs`), que queda **100% vulnerable** (SQLi, cookies sin HttpOnly,
+> `/api/users` abierto con passwords, upload sin validación). La versión Flask
+> (`app.py`) implementa los mismos endpoints pero con el **credential harvester**
+> integrado y los **controles L1/L2/L5** aplicados (sesiones server-side con
+> token opaco + IP binding, supresión de errores SQL y `/api/users` protegido).
+> Usá `app.py` para probar los controles del Módulo 6 en local; usá Docker para
+> la experiencia ofensiva completa. El harvester lee el C2 desde la variable de
+> entorno `C2_HOST` (default `http://127.0.0.1:8888`).
 
 ---
 

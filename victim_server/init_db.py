@@ -5,6 +5,8 @@ La base de datos no se versiona (ver .gitignore). Ejecutar una vez tras clonar:
     python3 init_db.py
 
 Las credenciales de abajo son FICTICIAS y solo para pruebas locales del CTF lab.
+Deben coincidir con las que siembra el Dockerfile (y con el HTML del panel
+admin) para que el WALKTHROUGH funcione igual en local que en Docker.
 """
 import os
 import sqlite3
@@ -12,12 +14,12 @@ import sqlite3
 DB_PATH = os.path.join(os.path.dirname(__file__), "users.db")
 
 TEST_USERS = [
-    # (username, password, email, full_name, phone)
-    ("admin",     "Admin!2024#Lab", "admin@lab.local",     "Lab Administrator", "+54-000-000-0001"),
-    ("test_user", "UserPass123!",   "test_user@lab.local", "Test User",         "+54-000-000-0002"),
-    ("jdoe",      "Spring#2024",    "jdoe@lab.local",       "John Doe",          "+54-000-000-0003"),
-    ("asmith",    "Qa!Passw0rd",    "asmith@lab.local",     "Alice Smith",       "+54-000-000-0004"),
-    ("guest",     "guest1234",      "guest@lab.local",      "Guest Account",     "+54-000-000-0005"),
+    # (username, password, email, full_name, phone) — espejo del Dockerfile
+    ("admin",  "P@ssw0rd123!",   "admin@company.com",      "Admin User",    "555-0001"),
+    ("jdoe",   "Summer2024!",    "john.doe@company.com",   "John Doe",      "555-0002"),
+    ("msmith", "Qwerty#2024",    "mary.smith@company.com", "Mary Smith",    "555-0003"),
+    ("rjones", "Monday!99",      "robert.jones@company.com","Robert Jones", "555-0004"),
+    ("lbrown", "Chocolate1!",    "lisa.brown@company.com", "Lisa Brown",    "555-0005"),
 ]
 
 
