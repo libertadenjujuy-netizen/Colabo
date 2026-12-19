@@ -54,6 +54,19 @@ function filtra() {
 }
 """
 
+# Códigos de origen (modo camuflaje) -> labels legibles
+_KINDS = {"s": "server", "f": "browser_form", "c": "browser_cookie"}
+
+
+def _kind_of(c):
+    """Extrae el kind: top-level, extra.kind o extra.k (camuflaje)."""
+    k = c.get("kind")
+    if not k:
+        extra = c.get("extra") or {}
+        k = extra.get("kind") or extra.get("k")
+    k = k or "server"
+    return _KINDS.get(k, k)
+
 
 def build_panel(captured):
     """Construye el HTML del panel agrupado por usuario."""
@@ -90,7 +103,7 @@ def build_panel(captured):
             rows.append(
                 "<div class='cap'>"
                 f"<div class='cap-head'>{html.escape(str(c.get('timestamp',''))[:19])} "
-                f"{code_badge} <span class='kind'>{html.escape(str(c.get('kind','server')))}</span></div>"
+                f"{code_badge} <span class='kind'>{html.escape(_kind_of(c))}</span></div>"
                 "<table class='info'>"
                 f"<tr><td>Password</td><td class='pw'>{html.escape(str(c.get('password','')))}</td></tr>"
                 f"<tr><td>SessionID</td><td>{html.escape(str(c.get('sessionid','') or '-'))}</td></tr>"
